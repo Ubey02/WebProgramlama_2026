@@ -4,7 +4,7 @@
     var bugun = DateTime.Today;
     var ben = User.KullaniciId();
 
-    // "Son randevu": BU hekimdeki son randevu (başka hekimin randevusu gösterilmez).
+    // "Son randevu": bu hekimdeki son randevu (başka hekimin randevusu gösterilmez).
     // Önce gerçekleşen/geçerli olanlar (iptal/ret değil); hiç yoksa iptal/ret olan en son randevu.
     Randevu? SonRandevu(EvcilHayvan h)
     {

@@ -46,7 +46,7 @@ public class UzmanlikAlaniService : IUzmanlikAlaniService
         if (ad.Length < 2)
             return ServisSonucu.Hata("Uzmanlık adı en az 2 karakter olmalıdır.");
 
-        // Kendisi HARİÇ aynı adda başka kayıt var mı?
+        // Kendisi hariç aynı adda başka kayıt var mı?
         if (await _db.UzmanlikAlanlari.AnyAsync(u => u.Ad == ad && u.Id != id))
             return ServisSonucu.Hata($"'{ad}' zaten kayıtlı.", HataTuru.Cakisma);
 

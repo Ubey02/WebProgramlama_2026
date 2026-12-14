@@ -28,7 +28,7 @@ public class FotografService : IFotografService
         var hedefKlasor = Path.Combine(_ortam.WebRootPath, "uploads", klasor);
         Directory.CreateDirectory(hedefKlasor);   // klasör yoksa oluşturur, varsa bir şey yapmaz
 
-        // Kullanıcının verdiği dosya adını KULLANMIYORUZ (../../ gibi tehlikeli adlar olabilir).
+        // Kullanıcının verdiği dosya adını kullanmıyoruz (../../ gibi tehlikeli adlar olabilir).
         // Rastgele, benzersiz bir ad veriyoruz: Guid = dünyada tekrar etmeyen kimlik.
         var yeniAd = $"{Guid.NewGuid():N}{uzanti}";
         var tamYol = Path.Combine(hedefKlasor, yeniAd);

@@ -26,18 +26,14 @@ public static class SeedData
         var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
         var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
 
-        // ---------------------------------------------------------------
-        // 1) ROLLER
-        // ---------------------------------------------------------------
+        // 1) Roller
         foreach (var rol in new[] { RolAdmin, RolVeteriner, RolUye })
         {
             if (!await roleManager.RoleExistsAsync(rol))
                 await roleManager.CreateAsync(new IdentityRole(rol));
         }
 
-        // ---------------------------------------------------------------
-        // 2) KULLANICILAR (e-posta / şifre)
-        // ---------------------------------------------------------------
+        // 2) Kullanıcılar (e-posta / şifre)
         await KullaniciOlusturAsync(userManager, "b231210574@sakarya.edu.tr", "sau", "Sistem Yöneticisi", RolAdmin);
 
         var vetAyse = await KullaniciOlusturAsync(userManager, "ayse.yilmaz@vetklinik.com", "vet123", "Ayşe Yılmaz", RolVeteriner);
@@ -75,10 +71,8 @@ public static class SeedData
             return;
         }
 
-        // ---------------------------------------------------------------
-        // 3) VETERİNERLER: uzmanlık, verdiği hizmetler ve müsaitlik
+        // 3) Veterinerler: uzmanlık, verdiği hizmetler ve müsaitlik
         // (Id'ler HasData'dan: Hizmet 1-6, Uzmanlık 1-5, Klinik 1)
-        // ---------------------------------------------------------------
         var ayse = new Veteriner
         {
             KullaniciId = vetAyse.Id,
@@ -103,10 +97,8 @@ public static class SeedData
             Musaitlikler = [.. Aralik(HaftaIci, 10, 18), .. Aralik([DayOfWeek.Saturday], 10, 16)]
         };
 
-        // ---------------------------------------------------------------
-        // 4) EVCİL HAYVANLAR ve AŞILAR
+        // 4) Evcil hayvanlar ve aşılar
         // Tarihler bugüne göre: uygulama ne zaman açılırsa açılsın "yaklaşan aşı" olsun.
-        // ---------------------------------------------------------------
         var bugun = DateTime.Today;
 
         var pamuk = new EvcilHayvan
@@ -151,9 +143,7 @@ public static class SeedData
             Kilo = 0.04
         };
 
-        // ---------------------------------------------------------------
-        // 5) ÖRNEK RANDEVULAR: biri tamamlanmış (muayene notlu), biri bekliyor
-        // ---------------------------------------------------------------
+        // 5) Örnek randevular: biri tamamlanmış (muayene notlu), biri bekliyor
         var gecmis = IsGunu(bugun.AddDays(-7)).AddHours(10);      // geçen hafta 10:00
         var tamamlanan = new Randevu
         {
@@ -239,7 +229,7 @@ public static class SeedData
         return tarih;
     }
 
-    // Muayene ekranını denemek için: saati GEÇMİŞ ama henüz muayene edilmemiş, ONAYLI bir randevu.
+    // Muayene ekranını denemek için: saati geçmiş ama henüz muayene edilmemiş, onaylı bir randevu.
     // Sahip notundaki işaret sayesinde yalnızca bir kez eklenir.
     private static async Task MuayeneTestRandevusuAsync(ApplicationDbContext db, string ayseKullaniciId, string zeynepId)
     {

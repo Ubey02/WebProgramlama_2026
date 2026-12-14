@@ -24,7 +24,7 @@ public class McpAnahtarController : Controller
         return View();
     }
 
-    // POST /McpAnahtar/Uret → yeni anahtar; SADECE bir kez gösterilir
+    // POST /McpAnahtar/Uret → yeni anahtar; sadece bir kez gösterilir
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Uret()

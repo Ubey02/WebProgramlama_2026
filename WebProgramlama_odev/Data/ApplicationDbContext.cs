@@ -5,7 +5,7 @@ using WebProgramlama_odev.Models.Entities;
 namespace WebProgramlama_odev.Data;
 
 /// <summary>
-/// Uygulamanın veritabanına açılan tek kapı (hocanın KampusKitapContext'i gibi).
+/// Uygulamanın veritabanına açılan tek kapı.
 ///
 /// IdentityDbContext<ApplicationUser>'dan türüyor: üyelik tabloları (AspNetUsers,
 /// AspNetRoles ...) hazır geliyor, kullanıcı sınıfı olarak da bizim ApplicationUser'ımız kullanılıyor.
@@ -30,14 +30,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // ÖNCE Identity'nin kendi ayarları. Bu satır silinirse Identity tabloları bozulur.
+        // Önce Identity'nin kendi ayarları. Bu satır silinirse Identity tabloları bozulur.
         base.OnModelCreating(modelBuilder);
 
-        // ---------------------------------------------------------------
         // 1) Metin uzunlukları
-        // Entity'lere attribute yazmadık (hocanın stili). Uzunluk verilmezse
+        // Entity'lere attribute yazmadık. Uzunluk verilmezse
         // SQL Server her metni nvarchar(MAX) yapar, o yüzden burada sınırlıyoruz.
-        // ---------------------------------------------------------------
         modelBuilder.Entity<ApplicationUser>().Property(x => x.AdSoyad).HasMaxLength(100);
 
         modelBuilder.Entity<Klinik>(e =>
@@ -90,24 +88,20 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.Property(x => x.Not).HasMaxLength(2000);
         });
 
-        // ---------------------------------------------------------------
         // 2) Çoka-çok ara tablolar: birleşik anahtar (composite key)
-        // Ara tabloda Id yok. Anahtar iki sütunun BİRLİKTE benzersiz olması:
+        // Ara tabloda Id yok. Anahtar iki sütunun birlikte benzersiz olması:
         // aynı hekime aynı uzmanlık iki kez eklenemez.
-        // ---------------------------------------------------------------
         modelBuilder.Entity<VeterinerUzmanlik>()
             .HasKey(x => new { x.VeterinerId, x.UzmanlikAlaniId });
 
         modelBuilder.Entity<VeterinerHizmet>()
             .HasKey(x => new { x.VeterinerId, x.HizmetId });
 
-        // ---------------------------------------------------------------
         // 3) Silme davranışları (DeleteBehavior)
         // Cascade  = "ana kayıt silinince bağlı kayıtlar da silinsin"
-        // Restrict = "bağlı kayıt varken ana kayıt SİLİNEMESİN"
+        // Restrict = "bağlı kayıt varken ana kayıt silinemesin"
         // SQL Server, bir tabloya birden çok yoldan Cascade gelmesine izin vermez
         // ("multiple cascade paths" hatası). Bu yüzden riskli yerler Restrict.
-        // ---------------------------------------------------------------
 
         // Hekimi veya hizmeti olan bir klinik silinemesin.
         modelBuilder.Entity<Veteriner>()
@@ -151,10 +145,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .HasForeignKey<MuayeneNotu>(x => x.RandevuId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // ---------------------------------------------------------------
-        // 4) SEED (HasData): sabit başlangıç verileri
+        // 4) Seed (HasData): sabit başlangıç verileri
         // Bu satırlar migration'a InsertData olarak yazılır. Id'leri biz veririz.
-        // ---------------------------------------------------------------
         modelBuilder.Entity<Klinik>().HasData(
         new Klinik { Id = 1, Ad = "Pati Veteriner – Serdivan", Adres = "Serdivan / Sakarya", Telefon = "0264 555 00 00" },
         new Klinik { Id = 2, Ad = "Pati Veteriner – Adapazarı", Adres = "Adapazarı / Sakarya", Telefon = "0264 555 11 11" });

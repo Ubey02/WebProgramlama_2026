@@ -3,7 +3,7 @@
 namespace WebProgramlama_odev.ViewModels;
 
 /// <summary>
-/// Giriş formunun alanları. Doğrulama kuralları entity'de değil burada (hocanın Hafta 4-6 kuralı).
+/// Giriş formunun alanları. Doğrulama kuralları entity'de değil burada.
 /// </summary>
 public class GirisVM
 {

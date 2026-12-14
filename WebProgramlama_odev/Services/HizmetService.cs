@@ -13,7 +13,7 @@ public class HizmetService : IHizmetService
 
     public Task<List<Hizmet>> ListeleAsync(int? klinikId = null)
     {
-        // IQueryable: sorgu henüz çalışmadı, parça parça kuruluyor (Hafta 11 LINQ)
+        // IQueryable: sorgu henüz çalışmadı, parça parça kuruluyor
         var sorgu = _db.Hizmetler.Include(h => h.Klinik).AsQueryable();
 
         if (klinikId.HasValue)
@@ -51,7 +51,7 @@ public class HizmetService : IHizmetService
         mevcut.Aciklama = hizmet.Aciklama;
         mevcut.SureDakika = hizmet.SureDakika;
         mevcut.Ucret = hizmet.Ucret;
-        // Not: eski randevuların ücret/süresi DEĞİŞMEZ, çünkü randevuda kopyaları var (Adım 2'deki karar)
+        // Not: eski randevuların ücret/süresi değişmez, çünkü randevuda kopyaları var
 
         await _db.SaveChangesAsync();
         return ServisSonucu.Tamam("Hizmet güncellendi.");

@@ -1,11 +1,9 @@
-﻿// =====================================================================
-// Türkçe istemci doğrulaması (jQuery Validation ayarları)
+﻿// Türkçe istemci doğrulaması (jQuery Validation ayarları)
 // 1) Hazır mesajları Türkçeleştirir
 // 2) Ondalık ayırıcı olarak virgülü kabul eder: "4,2"
 // 3) Nokta yazılırsa otomatik virgüle çevirir: "4.2" → "4,2"
 //    (sunucu tr-TR çalışıyor; "4.2" gönderilseydi 42 diye okunurdu)
-// 4) Tarih kutularındaki min/max sınırlarını TARİH olarak karşılaştırır
-// =====================================================================
+// 4) Tarih kutularındaki min/max sınırlarını tarih olarak karşılaştırır
 (function ($) {
     if (!$ || !$.validator) return;
 
@@ -21,7 +19,7 @@
     }
 
     // Tarih kutusunun değeri "yyyy-MM-dd" biçimindedir.
-    // Bu biçimdeki tarihler METİN olarak karşılaştırılınca doğru sonuç verir.
+    // Bu biçimdeki tarihler metin olarak karşılaştırılınca doğru sonuç verir.
     function tarihMetni(deger) {
         return String(deger).substring(0, 10);
     }

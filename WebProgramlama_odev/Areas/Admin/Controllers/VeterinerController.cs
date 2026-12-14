@@ -118,9 +118,7 @@ public class VeterinerController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // ---------------------------------------------------------------
-    // MÜSAİTLİK
-    // ---------------------------------------------------------------
+    // Müsaitlik
 
     [HttpGet]
     public async Task<IActionResult> Musaitlik(int id)

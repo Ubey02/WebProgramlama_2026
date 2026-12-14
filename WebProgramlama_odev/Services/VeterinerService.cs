@@ -61,7 +61,7 @@ public class VeterinerService : IVeterinerService
         if (await _userManager.FindByEmailAsync(b.Email) is not null)
             return ServisSonucu<Veteriner>.Hata("Bu e-posta adresi zaten kayıtlı.", HataTuru.Cakisma);
 
-        // TRANSACTION: hesap + hekim kaydı birlikte. Hata olursa ikisi de geri alınır.
+        // Transaction: hesap + hekim kaydı birlikte. Hata olursa ikisi de geri alınır.
         await using var islem = await _db.Database.BeginTransactionAsync();
 
         var kullanici = new ApplicationUser
@@ -138,7 +138,7 @@ public class VeterinerService : IVeterinerService
         hekim.Unvan = b.Unvan;
         hekim.Biyografi = b.Biyografi;
 
-        // Çoka-çok listeleri FARK alarak güncelle: çıkarılanı sil, yeni olanı ekle
+        // Çoka-çok listeleri fark alarak güncelle: çıkarılanı sil, yeni olanı ekle
         var yeniUzmanliklar = b.UzmanlikIdleri.Distinct().ToList();
         hekim.Uzmanliklar.RemoveAll(u => !yeniUzmanliklar.Contains(u.UzmanlikAlaniId));
         foreach (var uid in yeniUzmanliklar.Where(uid => hekim.Uzmanliklar.All(u => u.UzmanlikAlaniId != uid)))
@@ -241,7 +241,7 @@ public class VeterinerService : IVeterinerService
         if (await _db.UzmanlikAlanlari.CountAsync(u => uzmanliklar.Contains(u.Id)) != uzmanliklar.Count)
             return "Seçilen uzmanlıklardan biri bulunamadı.";
 
-        // Hekim yalnızca KENDİ kliniğinin hizmetlerini verebilir
+        // Hekim yalnızca kendi kliniğinin hizmetlerini verebilir
         var hizmetler = b.HizmetIdleri.Distinct().ToList();
         if (await _db.Hizmetler.CountAsync(h => hizmetler.Contains(h.Id) && h.KlinikId == b.KlinikId) != hizmetler.Count)
             return "Seçilen hizmetler hekimin kliniğine ait olmalıdır.";

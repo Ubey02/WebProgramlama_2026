@@ -4,7 +4,7 @@ using WebProgramlama_odev.Models.Enums;
 namespace WebProgramlama_odev.Services;
 
 /// <summary>
-/// Projedeki BÜTÜN randevu listelerinin ortak sırası (hekim, admin, üye detayı, hasta geçmişi):
+/// Projedeki bütün randevu listelerinin ortak sırası (hekim, admin, üye detayı, hasta geçmişi):
 ///   1) Onay Bekliyor   → randevu tarihine göre, en yakın üstte
 ///   2) Onaylandı       → randevu tarihine göre, en yakın üstte
 ///   3) Bitmiş olanlar (tamamlanan, iptal, ret) → en son alınan üstte

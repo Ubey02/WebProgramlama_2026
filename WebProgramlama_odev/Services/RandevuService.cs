@@ -28,9 +28,7 @@ public class RandevuService : IRandevuService
         _klinikService = klinikService;
     }
 
-    // =================================================================
-    // UYGUN SAATLER
-    // =================================================================
+    // Uygun saatler
     public async Task<ServisSonucu<List<HekimUygunSaatleri>>> UygunSaatlerAsync(
         int hizmetId, DateTime tarih, int? veterinerId = null)
     {
@@ -59,7 +57,7 @@ public class RandevuService : IRandevuService
             hekimSorgusu = hekimSorgusu.Where(v => v.Id == veterinerId.Value);
         var hekimler = await hekimSorgusu.ToListAsync();
 
-        // Bu hekimlerin o günkü dolu randevuları: TEK sorguda çekiyoruz
+        // Bu hekimlerin o günkü dolu randevuları: tek sorguda çekiyoruz
         var hekimIdleri = hekimler.Select(v => v.Id).ToList();
         var gunSonu = gun.AddDays(1);
         var doluRandevular = await _db.Randevular
@@ -94,7 +92,7 @@ public class RandevuService : IRandevuService
 
                     if (bas <= simdi) continue;                       // bugünün geçmiş saatleri
 
-                    // ÇAKIŞMA: yeni.bas < mevcut.bit  VE  mevcut.bas < yeni.bit
+                    // Çakışma: yeni.bas < mevcut.bit  ve  mevcut.bas < yeni.bit
                     var cakisiyor = hekiminDolulari.Any(r => bas < r.BitisZamani && r.BaslangicZamani < bit);
                     if (cakisiyor)
                         dolular.Add(bas);      // dolu saat: gri gösterilecek
@@ -111,9 +109,7 @@ public class RandevuService : IRandevuService
         return ServisSonucu<List<HekimUygunSaatleri>>.Tamam(sonuc, mesaj);
     }
 
-    // =================================================================
-    // UYGUNLUK KONTROLÜ: tüm kurallar burada, TEK yerde
-    // =================================================================
+    // Uygunluk kontrolü: tüm kurallar burada, tek yerde
     public async Task<ServisSonucu> UygunlukKontrolAsync(RandevuIstegi istek, IslemYapan kim)
     {
         // 1) Hayvan bu kullanıcının mı? (admin herkes adına alabilir)
@@ -164,7 +160,7 @@ public class RandevuService : IRandevuService
                 $"Klinik {gunAdi} günü {klinikSaati.Acilis:hh\\:mm}-{klinikSaati.Kapanis:hh\\:mm} arası açık. " +
                 $"{hizmet.SureDakika} dakikalık hizmet bu saatlere sığmıyor.");
 
-        // 5) Hekim o saat aralığının TAMAMINDA müsait mi?
+        // 5) Hekim o saat aralığının tamamında müsait mi?
         var musait = hekim.Musaitlikler.Any(m =>
             m.Gun == bas.DayOfWeek && m.Baslangic <= bas.TimeOfDay && bit.TimeOfDay <= m.Bitis);
         if (!musait)
@@ -208,9 +204,7 @@ public class RandevuService : IRandevuService
         return ServisSonucu.Tamam();
     }
 
-    // =================================================================
-    // OLUŞTURMA
-    // =================================================================
+    // Oluşturma
     public async Task<ServisSonucu<Randevu>> OlusturAsync(RandevuIstegi istek, IslemYapan kim)
     {
         // Saniyeleri temizle (14:00:37 → 14:00:00)
@@ -245,9 +239,7 @@ public class RandevuService : IRandevuService
             $"Randevunuz {randevu.BaslangicZamani:dd.MM.yyyy HH:mm} için oluşturuldu ve onay bekliyor.");
     }
 
-    // =================================================================
-    // LİSTELEME
-    // =================================================================
+    // Listeleme
     private IQueryable<Randevu> TamSorgu() =>
         _db.Randevular
            .Include(r => r.EvcilHayvan).ThenInclude(h => h!.Sahip)
@@ -330,11 +322,9 @@ public class RandevuService : IRandevuService
             .ToListAsync();
     }
 
-    // =================================================================
-    // DURUM DEĞİŞİKLİKLERİ
-    // =================================================================
+    // Durum değişiklikleri
 
-    // Onay/ret/not: yalnızca admin veya randevunun KENDİ hekimi
+    // Onay/ret/not: yalnızca admin veya randevunun kendi hekimi
     private async Task<Randevu?> HekimIcinGetirAsync(int id, IslemYapan kim)
     {
         var r = await _db.Randevular
@@ -387,7 +377,7 @@ public class RandevuService : IRandevuService
             .Include(x => x.Veteriner)
             .FirstOrDefaultAsync(x => x.Id == id);
 
-        // İptal: hayvanın sahibi, randevunun KENDİ hekimi veya admin (başkası 404 görür)
+        // İptal: hayvanın sahibi, randevunun kendi hekimi veya admin (başkası 404 görür)
         var yetkili = r is not null &&
             (kim.Admin
              || r.EvcilHayvan!.SahipId == kim.KullaniciId

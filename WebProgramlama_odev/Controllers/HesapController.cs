@@ -24,9 +24,7 @@ public class HesapController : Controller
         _signInManager = signInManager;
     }
 
-    // ---------------------------------------------------------------
-    // GİRİŞ
-    // ---------------------------------------------------------------
+    // Giriş
     [HttpGet]
     public IActionResult Giris(string? returnUrl = null)
     {
@@ -62,9 +60,7 @@ public class HesapController : Controller
         return View(vm);
     }
 
-    // ---------------------------------------------------------------
-    // KAYIT
-    // ---------------------------------------------------------------
+    // Kayıt
     [HttpGet]
     public IActionResult Kayit()
     {
@@ -93,7 +89,7 @@ public class HesapController : Controller
 
         if (sonuc.Succeeded)
         {
-            // Kayıt olan HERKES "Uye" rolü alır. Veteriner ve Admin hesaplarını yalnızca admin oluşturur.
+            // Kayıt olan herkes "Uye" rolü alır. Veteriner ve Admin hesaplarını yalnızca admin oluşturur.
             await _userManager.AddToRoleAsync(kullanici, SeedData.RolUye);
             await _signInManager.SignInAsync(kullanici, isPersistent: false);
 
@@ -117,9 +113,7 @@ public class HesapController : Controller
         return View(vm);
     }
 
-    // ---------------------------------------------------------------
-    // ÇIKIŞ: yalnızca POST (bir bağlantıya tıklatılarak kullanıcının oturumu kapatılamasın)
-    // ---------------------------------------------------------------
+    // Çıkış: yalnızca POST (bir bağlantıya tıklatılarak kullanıcının oturumu kapatılamasın)
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize]
@@ -129,9 +123,7 @@ public class HesapController : Controller
         return RedirectToAction("Index", "Home");
     }
 
-    // ---------------------------------------------------------------
-    // ERİŞİM ENGELLENDİ: giriş yapmış ama yetkisi olmayan kullanıcı (ör. Üye → Admin sayfası)
-    // ---------------------------------------------------------------
+    // Erişim engellendi: giriş yapmış ama yetkisi olmayan kullanıcı (ör. Üye → Admin sayfası)
     [HttpGet]
     public IActionResult ErisimEngellendi() => View();
 }

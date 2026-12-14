@@ -1,7 +1,7 @@
 ﻿namespace WebProgramlama_odev.Services;
 
 /// <summary>
-/// Hatanın TÜRÜ. Controller bu türe göre karar verir:
+/// Hatanın türü. Controller bu türe göre karar verir:
 /// kırmızı uyarı kutusu mu gösterilecek, yoksa 404 sayfası mı.
 /// Servis hatanın ne olduğunu söyler, nasıl gösterileceğine çağıran karar verir.
 /// </summary>
@@ -40,7 +40,7 @@ public class ServisSonucu
 }
 
 /// <summary>
-/// Veri DÖNDÜREN işlemlerin sonucu. <T> = dönen verinin türü (generic / genel tür).
+/// Veri döndüren işlemlerin sonucu. <T> = dönen verinin türü (generic / genel tür).
 /// Ör: ServisSonucu&lt;Randevu&gt; → başarılıysa Veri içinde oluşan randevu var.
 /// </summary>
 public class ServisSonucu<T> : ServisSonucu

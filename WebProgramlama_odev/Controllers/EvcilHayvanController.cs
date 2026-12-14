@@ -10,7 +10,7 @@ namespace WebProgramlama_odev.Controllers;
 /// <summary>
 /// Üyenin kendi hayvanları. Ekleme/düzenleme/silme yalnızca "Uye" rolüne açık.
 /// Detay sayfasını hekim (randevusu olan hayvan) ve admin de görebilir; aşıyı oradan girerler.
-/// Kimin neyi görebileceği SERVİSTE kontrol edilir.
+/// Kimin neyi görebileceği serviste kontrol edilir.
 /// </summary>
 [Authorize]   // giriş şart; rol şartı aşağıda her action'da ayrı
 public class EvcilHayvanController : Controller
@@ -37,7 +37,7 @@ public class EvcilHayvanController : Controller
     }
 
     // GET /EvcilHayvan/Detay/5
-    // Sınıfta rol şartı yok, yalnızca GİRİŞ şartı var: hekim ve admin de bu sayfayı açabilir.
+    // Sınıfta rol şartı yok, yalnızca giriş şartı var: hekim ve admin de bu sayfayı açabilir.
     // Kimin hangi hayvanı göreceğini servis (ErisimVarMiAsync) belirler:
     // sahip, admin veya o hayvanla randevusu olan hekim. Diğerleri 404 alır.
     public async Task<IActionResult> Detay(int id)
@@ -48,9 +48,7 @@ public class EvcilHayvanController : Controller
         return View(sonuc.Veri);
     }
 
-    // ---------------------------------------------------------------
-    // EKLE
-    // ---------------------------------------------------------------
+    // Ekle
     [Authorize(Roles = SeedData.RolUye)]
     [HttpGet]
     public IActionResult Ekle() => View("Form", new EvcilHayvanFormVM());
@@ -87,9 +85,7 @@ public class EvcilHayvanController : Controller
         return RedirectToAction(nameof(Detay), new { id = sonuc.Veri!.Id });
     }
 
-    // ---------------------------------------------------------------
-    // DÜZENLE
-    // ---------------------------------------------------------------
+    // Düzenle
     [Authorize(Roles = SeedData.RolUye)]
     [HttpGet]
     public async Task<IActionResult> Duzenle(int id)
@@ -145,9 +141,7 @@ public class EvcilHayvanController : Controller
         return RedirectToAction(nameof(Detay), new { id });
     }
 
-    // ---------------------------------------------------------------
-    // SİL: önce onay sayfası (GET), sonra gerçek silme (POST)
-    // ---------------------------------------------------------------
+    // Sil: önce onay sayfası (GET), sonra gerçek silme (POST)
     [Authorize(Roles = SeedData.RolUye)]
     [HttpGet]
     public async Task<IActionResult> Sil(int id)

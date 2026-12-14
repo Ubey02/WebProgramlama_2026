@@ -10,13 +10,13 @@ using WebProgramlama_odev.Services.Interfaces;
 namespace WebProgramlama_odev.Mcp;
 
 /// <summary>
-/// Yapay zekâ asistanının çağırabileceği ARAÇLAR (MCP tools).
+/// Yapay zekâ asistanının çağırabileceği araçlar (MCP tools).
 ///
-/// Kurallar burada YAZILMAZ: her araç, MVC sayfalarının ve REST API'nin kullandığı
-/// AYNI servisleri çağırır (çakışma, mesai, geçmiş tarih, "bu hayvan senin mi?" ...).
+/// Kurallar burada yazılmaz: her araç, MVC sayfalarının ve REST API'nin kullandığı
+/// Aynı servisleri çağırır (çakışma, mesai, geçmiş tarih, "bu hayvan senin mi?" ...).
 ///
-/// "ClaimsPrincipal kullanici" parametresi: anahtarı gönderen üye (3. adımdaki şema doldurur).
-/// Yapay zekâ bu parametreyi GÖRMEZ ve değiştiremez → başkası adına işlem yapamaz.
+/// "ClaimsPrincipal kullanici" parametresi: anahtarı gönderen üye (McpAnahtarDogrulama doldurur).
+/// Yapay zekâ bu parametreyi görmez ve değiştiremez → başkası adına işlem yapamaz.
 ///
 /// Hata durumunda McpException fırlatılır: yapay zekâ mesajı okur ve kullanıcıya açıklar.
 /// </summary>
@@ -37,9 +37,7 @@ public class VeterinerAraclari
         _randevuService = randevuService;
     }
 
-    // -----------------------------------------------------------------
     // 1) hayvanlarim  (okuma)
-    // -----------------------------------------------------------------
     [McpServerTool(Name = "hayvanlarim", ReadOnly = true)]
     [Description("Giriş yapan üyenin evcil hayvanlarını listeler (ad, tür, ırk, doğum tarihi).")]
     public async Task<object> Hayvanlarim(ClaimsPrincipal kullanici)
@@ -54,9 +52,7 @@ public class VeterinerAraclari
         });
     }
 
-    // -----------------------------------------------------------------
     // 2) asi_takvimi(hayvanAdi)  (okuma)
-    // -----------------------------------------------------------------
     [McpServerTool(Name = "asi_takvimi", ReadOnly = true)]
     [Description("Üyenin bir evcil hayvanının geçmiş, yaklaşan ve geciken aşılarını döner. " +
                  "Örnek soru: 'Pamuk'un bir sonraki aşısı ne zaman?'")]
@@ -79,9 +75,7 @@ public class VeterinerAraclari
         };
     }
 
-    // -----------------------------------------------------------------
     // 3) hizmetler  (okuma)
-    // -----------------------------------------------------------------
     [McpServerTool(Name = "hizmetler", ReadOnly = true)]
     [Description("Kliniklerin hizmetlerini listeler (id, ad, klinik, süre, ücret). " +
                  "uygun_saatler ve randevu_olustur için gereken hizmetId buradan bulunur.")]
@@ -98,9 +92,7 @@ public class VeterinerAraclari
         });
     }
 
-    // -----------------------------------------------------------------
     // 4) uygun_saatler(hizmetId, tarih)  (okuma)
-    // -----------------------------------------------------------------
     [McpServerTool(Name = "uygun_saatler", ReadOnly = true)]
     [Description("Seçilen gün, seçilen hizmet için boş olan hekimleri ve başlangıç saatlerini listeler.")]
     public async Task<object> UygunSaatler(
@@ -121,9 +113,7 @@ public class VeterinerAraclari
         });
     }
 
-    // -----------------------------------------------------------------
-    // 5) randevu_olustur(...)  (YAZMA)
-    // -----------------------------------------------------------------
+    // 5) randevu_olustur(...)  (yazma)
     [McpServerTool(Name = "randevu_olustur", Destructive = false)]
     [Description("Üyenin hayvanı için 'Onay Bekliyor' durumunda randevu oluşturur. " +
                  "Saat doluysa, klinik kapalıysa veya tarih geçmişse NEDENİNİ açıklayan hata döner. " +
@@ -162,11 +152,9 @@ public class VeterinerAraclari
         };
     }
 
-    // =================================================================
-    // YARDIMCILAR
-    // =================================================================
+    // Yardımcılar
 
-    // Hayvanı ADIYLA bul, ama SADECE bu üyenin hayvanları arasında (başkasınınki bulunamaz)
+    // Hayvanı adıyla bul, ama sadece bu üyenin hayvanları arasında (başkasınınki bulunamaz)
     private async Task<EvcilHayvan> HayvaniBulAsync(ClaimsPrincipal kullanici, string hayvanAdi)
     {
         var hayvanlar = await _hayvanService.HayvanlarimAsync(kullanici.KullaniciId());

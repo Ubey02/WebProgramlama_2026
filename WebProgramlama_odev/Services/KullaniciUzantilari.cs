@@ -4,7 +4,6 @@ namespace WebProgramlama_odev.Services;
 
 /// <summary>
 /// Extension method (uzantı metodu): var olan bir sınıfa, onu değiştirmeden yeni metot "ekler".
-/// Hocanın SessionUzantilari.cs'teki yöntemi.
 ///
 /// ClaimsPrincipal = giriş yapmış kullanıcının kimlik bilgisi.
 /// Controller'da "User" bu türdendir.

@@ -6,7 +6,7 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
     <h2 class="mb-0">Hizmetlerimiz</h2>
-    @* Filtre değişince sayfa YENİLENMEZ: JavaScript fetch ile /api/hizmetler'e sorar *@
+    @* Filtre değişince sayfa yenilenmez: JavaScript fetch ile /api/hizmetler'e sorar *@
     <form id="filtreForm">
         <select name="klinikId" asp-items="ViewBag.Klinikler" class="form-select">
             <option value="">Tüm klinikler</option>
@@ -81,7 +81,7 @@
             return a;
         }
 
-        // API'den gelen BİR hizmetten, sunucunun çizdiği kartın aynısını üret
+        // API'den gelen bir hizmetten, sunucunun çizdiği kartın aynısını üret
         function kartCiz(h) {
             const govde = olustur("div", "card-body");
             govde.append(

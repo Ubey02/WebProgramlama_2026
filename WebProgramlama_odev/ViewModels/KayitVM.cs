@@ -3,7 +3,7 @@
 namespace WebProgramlama_odev.ViewModels;
 
 /// <summary>
-/// Kayıt formu. Formda rol alanı YOK: kullanıcı kendine "Admin" rolü veremesin (over-posting koruması).
+/// Kayıt formu. Formda rol alanı yok: kullanıcı kendine "Admin" rolü veremesin (over-posting koruması).
 /// Rolü controller verir, her zaman "Uye".
 /// </summary>
 public class KayitVM

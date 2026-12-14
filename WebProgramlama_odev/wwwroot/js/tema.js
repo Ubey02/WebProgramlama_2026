@@ -9,7 +9,7 @@
     function uygula(koyu) {
         document.documentElement.setAttribute("data-bs-theme", koyu ? "dark" : "light");
 
-        // Düğme, BASINCA ne olacağını gösterir: koyudayken güneş, aydınlıktayken ay
+        // Düğme, basınca ne olacağını gösterir: koyudayken güneş, aydınlıktayken ay
         const yazi = koyu ? "Aydınlık temaya geç" : "Koyu temaya geç";
         if (simge) simge.className = "bi " + (koyu ? "bi-sun" : "bi-moon-stars");
         if (dugme) { dugme.title = yazi; dugme.setAttribute("aria-label", yazi); }

@@ -48,7 +48,7 @@
             .replace(/^\s*#{1,6}\s+/gm, "")
             .replace(/^\s*[*-]\s+/gm, "• ");
 
-        // Balon ekle. textContent: gelen metin HTML olarak ÇALIŞMAZ (XSS koruması)
+        // Balon ekle. textContent: gelen metin HTML olarak çalışmaz (XSS koruması)
         function balon(sinif, metin) {
             const b = document.createElement("div");
             b.className = "asistan-balon " + sinif;

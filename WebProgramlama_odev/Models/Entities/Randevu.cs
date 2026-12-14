@@ -18,8 +18,8 @@ public class Randevu
     public DateTime BaslangicZamani { get; set; }
     public DateTime BitisZamani { get; set; }        // Baslangic + SureDakika; çakışma hesabı bununla yapılır
 
-    // Randevu anındaki değerlerin KOPYASI: hizmetin fiyatı sonradan değişse de
-    // eski randevular ve ciro raporu bozulmaz.
+    // Randevu anındaki değerlerin kopyası: hizmetin fiyatı sonradan değişse de
+    // eski randevuların ücreti bozulmaz.
     public int SureDakika { get; set; }
     public decimal Ucret { get; set; }
 

@@ -26,7 +26,7 @@ public class AsiFormVM : IValidatableObject
     [Display(Name = "Notlar")]
     public string? Notlar { get; set; }
 
-    // İki alana birden bakan kurallar (hocanın IValidatableObject örneği)
+    // İki alana birden bakan kurallar (IValidatableObject)
     public IEnumerable<ValidationResult> Validate(ValidationContext context)
     {
         if (YapildigiTarih.HasValue && YapildigiTarih.Value.Date > DateTime.Today)

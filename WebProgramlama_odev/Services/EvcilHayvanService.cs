@@ -24,7 +24,7 @@ public class EvcilHayvanService : IEvcilHayvanService
             .Include(h => h.Sahip)
             .Include(h => h.AsiKayitlari)
             .Include(h => h.Randevular).ThenInclude(r => r.Veteriner)   // "son randevu" hekime göre süzülür
-            // IDOR koruması: yalnızca BU hekimde randevusu olan hayvanlar
+            // IDOR koruması: yalnızca bu hekimde randevusu olan hayvanlar
             .Where(h => h.Randevular.Any(r => r.Veteriner!.KullaniciId == hekimKullaniciId));
 
         if (!string.IsNullOrWhiteSpace(ara))
@@ -53,7 +53,7 @@ public class EvcilHayvanService : IEvcilHayvanService
         if (hata is not null)
             return ServisSonucu<EvcilHayvan>.Hata(hata);
 
-        // Sahibi formdan/istekten DEĞİL, giriş yapan kullanıcıdan alıyoruz.
+        // Sahibi formdan/istekten değil, giriş yapan kullanıcıdan alıyoruz.
         // Böylece kimse başkası adına hayvan ekleyemez (over-posting koruması).
         hayvan.SahipId = sahipId;
         hayvan.Id = 0;
@@ -67,7 +67,7 @@ public class EvcilHayvanService : IEvcilHayvanService
     {
         var mevcut = await _db.EvcilHayvanlar.FindAsync(hayvan.Id);
 
-        // Düzenleme yalnızca SAHİBİ veya ADMIN tarafından yapılabilir
+        // Düzenleme yalnızca sahibi veya admin tarafından yapılabilir
         if (mevcut is null || (!kim.Admin && mevcut.SahipId != kim.KullaniciId))
             return ServisSonucu.Bulunamadi("Evcil hayvan bulunamadı.");
 
@@ -114,7 +114,7 @@ public class EvcilHayvanService : IEvcilHayvanService
         if (await _db.EvcilHayvanlar.AnyAsync(h => h.Id == hayvanId && h.SahipId == kim.KullaniciId))
             return true;
 
-        // Veteriner: yalnızca KENDİSİNDE randevusu olan hayvanlar
+        // Veteriner: yalnızca kendisinde randevusu olan hayvanlar
         if (kim.Veteriner)
             return await _db.Randevular.AnyAsync(r =>
                 r.EvcilHayvanId == hayvanId && r.Veteriner!.KullaniciId == kim.KullaniciId);

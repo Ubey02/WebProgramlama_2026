@@ -231,7 +231,7 @@ h1, h2, h3, h4, h5 {
     box-shadow: 0 0 0 .2rem rgba(20, 184, 166, .25);
 }
 
-/* ---------- Panel yan menüsü (Hekim, ileride Admin) ---------- */
+/* ---------- Panel yan menüsü (Hekim, Admin) ---------- */
 .yan-menu {
     padding: 1rem;
     position: sticky; /* sayfa kayarken menü ekranda kalsın */
@@ -365,7 +365,7 @@ h1, h2, h3, h4, h5 {
 /* "text-bg-light" rozetleri (hekim sayısı, "sizin" vb.) koyu temada parlamasın */
 [data-bs-theme="dark"] .badge.text-bg-light { background: #27272a !important; color: #d4d4d8 !important; }
 
-/* Kartlar: kömür zemin üzerinde gece mavisi kartlar (seçilen taslak 10) */
+/* Kartlar: kömür zemin üzerinde gece mavisi kartlar */
 [data-bs-theme="dark"] { --bs-card-bg: #14263f; }
 [data-bs-theme="dark"] .card { background: #14263f; border-color: #24406a; }
 [data-bs-theme="dark"] .card-header,

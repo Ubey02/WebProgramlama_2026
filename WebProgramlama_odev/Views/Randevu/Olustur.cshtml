@@ -136,7 +136,7 @@
                 });
                 btn.classList.replace("btn-outline-primary", "btn-primary");
 
-                // Seçilen hizmetin süresi → bitiş saati (saat düğmesi BAŞLANGIÇ saatidir)
+                // Seçilen hizmetin süresi → bitiş saati (saat düğmesi başlangıç saatidir)
                 const sure = Number(hizmet.options[hizmet.selectedIndex].dataset.sure || 0);
                 const bitis = saatEkle(s, sure);
 

@@ -11,7 +11,7 @@ namespace WebProgramlama_odev.Areas.Admin.Controllers;
 
 /// <summary>
 /// [Area("Admin")]  → bu controller /Admin/... adresinde çalışır
-/// [Authorize(Roles = ...)] → sınıfın TAMAMI yalnızca Admin rolüne açık.
+/// [Authorize(Roles = ...)] → sınıfın tamamı yalnızca Admin rolüne açık.
 /// </summary>
 [Area("Admin")]
 [Authorize(Roles = SeedData.RolAdmin)]
@@ -26,7 +26,7 @@ public class HomeController : Controller
         _userManager = userManager;
     }
 
-    // Panel yalnızca OKUMA yapar (sayılar ve listeler); iş kuralı yok, bu yüzden doğrudan sorgu.
+    // Panel yalnızca okuma yapar (sayılar ve listeler); iş kuralı yok, bu yüzden doğrudan sorgu.
     public async Task<IActionResult> Index()
     {
         var simdi = DateTime.Now;

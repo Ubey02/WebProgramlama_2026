@@ -126,7 +126,7 @@ public class RandevuController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // Açılır listeler: YALNIZCA kendi hayvanları (IDOR koruması)
+    // Açılır listeler: yalnızca kendi hayvanları (IDOR koruması)
     private async Task ListeleriDoldurAsync(RandevuFormVM vm)
     {
         var hayvanlar = await _hayvanService.HayvanlarimAsync(User.KullaniciId());

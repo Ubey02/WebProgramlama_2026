@@ -7,7 +7,7 @@ namespace WebProgramlama_odev.Helpers;
 
 /// <summary>
 /// View'larda tekrar tekrar lazım olan küçük görünüm yardımcıları.
-/// İş kuralı değil, yalnızca GÖRÜNÜM (renk, metin) üretir.
+/// İş kuralı değil, yalnızca görünüm (renk, metin) üretir.
 /// </summary>
 public static class GorunumYardimcisi
 {

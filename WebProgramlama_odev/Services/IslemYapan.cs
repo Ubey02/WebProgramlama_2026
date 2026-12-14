@@ -3,7 +3,7 @@
 namespace WebProgramlama_odev.Services;
 
 /// <summary>
-/// İşlemi YAPAN kişi: Id + rol bilgisi.
+/// İşlemi yapan kişi: Id + rol bilgisi.
 /// Controller'da giriş çerezinden üretilir; servis yalnızca bu bilgiyle karar verir.
 ///
 /// record: yalnızca veri taşıyan, kısa yazılan sınıf türü.

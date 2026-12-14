@@ -81,7 +81,7 @@ public class HizmetController : Controller
         var mevcut = await _hizmetService.GetirAsync(id);
         if (mevcut is null) return NotFound();
 
-        // Kurgu: hizmetin kliniği sonradan DEĞİŞTİRİLEMEZ.
+        // Kurgu: hizmetin kliniği sonradan değiştirilemez.
         // (O hizmeti veren hekimler ve eski randevular eski kliniğe bağlı.)
         vm.KlinikId = mevcut.KlinikId;
         ModelState.Remove(nameof(vm.KlinikId));

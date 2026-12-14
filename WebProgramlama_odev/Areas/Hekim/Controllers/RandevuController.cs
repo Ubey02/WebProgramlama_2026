@@ -11,7 +11,7 @@ namespace WebProgramlama_odev.Areas.Hekim.Controllers;
 
 /// <summary>
 /// Hekimin randevuları: listeleme, onaylama, reddetme.
-/// "Bu randevu senin mi?" kontrolü SERVİSTE: başka hekimin randevusu → "bulunamadı".
+/// "Bu randevu senin mi?" kontrolü serviste: başka hekimin randevusu → "bulunamadı".
 /// </summary>
 [Area("Hekim")]
 [Authorize(Roles = SeedData.RolVeteriner)]
@@ -75,9 +75,7 @@ public class RandevuController : Controller
         return GeriDon(donusUrl);
     }
 
-    // ---------------------------------------------------------------
-    // MUAYENE
-    // ---------------------------------------------------------------
+    // Muayene
 
     // GET /Hekim/Randevu/Muayene/5
     [HttpGet]
@@ -134,7 +132,7 @@ public class RandevuController : Controller
         return RedirectToAction("Detay", "Hasta", new { id = r.EvcilHayvanId });
     }
 
-    // Randevu var mı VE bu hekimin mi? Değilse null → 404 (başkasının randevusu "yok" gibi davranır)
+    // Randevu var mı ve bu hekimin mi? Değilse null → 404 (başkasının randevusu "yok" gibi davranır)
     private async Task<Randevu?> KendiRandevumAsync(int id)
     {
         var r = await _randevuService.GetirAsync(id, Ben);
@@ -151,7 +149,7 @@ public class RandevuController : Controller
             .ToList();
     }
 
-    // Geldiği sayfaya dön. Url.IsLocalUrl: yalnızca KENDİ sitemizin adresine izin ver
+    // Geldiği sayfaya dön. Url.IsLocalUrl: yalnızca kendi sitemizin adresine izin ver
     // (başka siteye yönlendirme saldırısını engeller: "open redirect")
     private IActionResult GeriDon(string? donusUrl) =>
         !string.IsNullOrEmpty(donusUrl) && Url.IsLocalUrl(donusUrl)

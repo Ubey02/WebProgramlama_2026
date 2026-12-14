@@ -25,7 +25,7 @@ public interface IRandevuService
     // O gün, o hizmet için boş saati olan hekimler ve saatleri
     Task<ServisSonucu<List<HekimUygunSaatleri>>> UygunSaatlerAsync(int hizmetId, DateTime tarih, int? veterinerId = null);
 
-    // Randevu alınabilir mi? Değilse NEDENİNİ açıklar (formdaki uyarı)
+    // Randevu alınabilir mi? Değilse nedenini açıklar (formdaki uyarı)
     Task<ServisSonucu> UygunlukKontrolAsync(RandevuIstegi istek, IslemYapan kim);
 
     // --- Oluşturma ---
@@ -39,7 +39,7 @@ public interface IRandevuService
     Task<List<Randevu>> TumuAsync(RandevuDurumu? durum = null, int? veterinerId = null,
                                   DateTime? baslangic = null, DateTime? bitis = null, int? klinikId = null);            // Admin
     Task<Randevu?> GetirAsync(int id, IslemYapan kim);
-    // Hayvanın TÜM randevuları ve muayene notları (erişimi yoksa null)
+    // Hayvanın tüm randevuları ve muayene notları (erişimi yoksa null)
     Task<List<Randevu>?> HayvanGecmisiAsync(int hayvanId, IslemYapan kim);
 
     // --- Durum değişiklikleri ---

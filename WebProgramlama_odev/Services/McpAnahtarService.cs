@@ -10,7 +10,7 @@ namespace WebProgramlama_odev.Services;
 
 /// <summary>
 /// MCP anahtarı: yapay zekâ programının "ben şu üye adına geldim" diye gösterdiği kart.
-/// Anahtarın KENDİSİ değil, PARMAK İZİ (SHA-256 hash) saklanır:
+/// Anahtarın kendisi değil, parmak izi (SHA-256 hash) saklanır:
 /// veritabanı ele geçse bile anahtarlar okunamaz (şifrelerde olduğu gibi).
 /// Yer: Identity'nin AspNetUserTokens tablosu → yeni tablo / migration gerekmez.
 /// </summary>
@@ -36,7 +36,7 @@ public class McpAnahtarService : IMcpAnahtarService
         // 32 rastgele bayt → tahmin edilemez anahtar: "svk_" + 64 karakter
         var anahtar = "svk_" + Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
 
-        // Kullanıcı başına TEK anahtar: yenisi eskisinin üzerine yazılır
+        // Kullanıcı başına tek anahtar: yenisi eskisinin üzerine yazılır
         await _userManager.SetAuthenticationTokenAsync(kullanici, Saglayici, Ad, ParmakIzi(anahtar));
 
         return anahtar;   // anahtarın kendisi sadece BU AN üyeye gösterilir
@@ -65,7 +65,7 @@ public class McpAnahtarService : IMcpAnahtarService
             .FirstOrDefaultAsync();
     }
 
-    // SHA-256: aynı girdi → hep aynı iz; izden anahtar geri ÇIKARILAMAZ
+    // SHA-256: aynı girdi → hep aynı iz; izden anahtar geri çıkarılamaz
     private static string ParmakIzi(string anahtar) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(anahtar)));
 }

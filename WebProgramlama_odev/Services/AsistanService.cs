@@ -12,8 +12,8 @@ public record SohbetMesaji(string Rol, string Metin);
 /// <summary>
 /// Site içi yapay zekâ asistanı (Google Gemini).
 ///
-/// Gemini veritabanımızı GÖREMEZ. Ona bir araç listesi veriyoruz; ihtiyaç duyarsa
-/// "şu aracı çalıştır" diyor, biz de MCP'de yazdığımız AYNI aracı (VeterinerAraclari)
+/// Gemini veritabanımızı göremez. Ona bir araç listesi veriyoruz; ihtiyaç duyarsa
+/// "şu aracı çalıştır" diyor, biz de MCP'de yazdığımız aynı aracı (VeterinerAraclari)
 /// giriş yapan üye adına çalıştırıp sonucu geri veriyoruz.
 /// → İş kuralları yine tek yerde: servis katmanı.
 /// </summary>
@@ -35,7 +35,7 @@ public class AsistanService
         _log = log;
     }
 
-    // Anahtar girilmiş mi? (Hocanın bilgisayarında yoksa sohbet "yapılandırılmadı" der, site bozulmaz)
+    // Anahtar girilmiş mi? (Yoksa sohbet "yapılandırılmadı" der, site bozulmaz)
     public bool Hazir => !string.IsNullOrWhiteSpace(_ayarlar["Gemini:ApiKey"]);
 
     /// <summary>Sohbet geçmişini alır, asistanın cevabını döner. Hata olursa null.</summary>
@@ -55,11 +55,11 @@ public class AsistanService
             var parcalar = cevap["parts"]?.AsArray() ?? [];
             var aracIstekleri = parcalar.Where(p => p?["functionCall"] is not null).ToList();
 
-            // Araç istemediyse: bu bir CEVAP → metin parçalarını birleştir ve bitir
+            // Araç istemediyse: bu bir cevap → metin parçalarını birleştir ve bitir
             if (aracIstekleri.Count == 0)
                 return string.Concat(parcalar.Select(p => p?["text"]?.GetValue<string>())).Trim();
 
-            // Araç istedi: önce Gemini'nin kendi mesajını geçmişe AYNEN ekle
+            // Araç istedi: önce Gemini'nin kendi mesajını geçmişe aynen ekle
             // (içindeki gizli "thoughtSignature" bilgisi korunmalı, yoksa Gemini hata verir)
             icerik.Add(cevap.DeepClone());
 
@@ -82,10 +82,8 @@ public class AsistanService
         return "Bu soruyu yanıtlamak çok fazla adım gerektirdi, lütfen daha kısa sorar mısınız?";
     }
 
-    // -----------------------------------------------------------------
     // Gemini'yi çağır (REST): bir "content" (rol + parçalar) döner.
-    // Geçici hatalarda (429, 500, 503, 504, ağ kopması) 2 sn bekleyip BİR KEZ daha dener.
-    // -----------------------------------------------------------------
+    // Geçici hatalarda (429, 500, 503, 504, ağ kopması) 2 sn bekleyip bir kez daha dener.
     private const int EnFazlaDeneme = 2;
 
     private async Task<JsonObject?> GeminiyeSorAsync(JsonArray icerik, CancellationToken iptal)
@@ -102,7 +100,7 @@ public class AsistanService
 
         for (var deneme = 1; deneme <= EnFazlaDeneme; deneme++)
         {
-            // Her denemede YENİ istek nesnesi: bir kez gönderilen HttpRequestMessage tekrar gönderilemez
+            // Her denemede yeni istek nesnesi: bir kez gönderilen HttpRequestMessage tekrar gönderilemez
             using var istek = new HttpRequestMessage(HttpMethod.Post, adres)
             {
                 Content = new StringContent(govde, System.Text.Encoding.UTF8, "application/json")
@@ -146,14 +144,12 @@ public class AsistanService
         return null;
     }
 
-    // -----------------------------------------------------------------
-    // Gemini'nin istediği aracı çalıştır (MCP araçlarının AYNISI)
-    // -----------------------------------------------------------------
+    // Gemini'nin istediği aracı çalıştır (MCP araçlarının aynısı)
     private async Task<JsonObject> AraciCalistirAsync(string ad, JsonObject a, ClaimsPrincipal kullanici)
     {
         try
         {
-            // "kullanici" parametresini GEMİNİ VERMİYOR; giriş yapan üyeden geliyor → başkası adına işlem yok
+            // "kullanici" parametresini Gemini vermiyor; giriş yapan üyeden geliyor → başkası adına işlem yok
             object sonuc = ad switch
             {
                 "hayvanlarim" => await _araclar.Hayvanlarim(kullanici),
@@ -185,9 +181,7 @@ public class AsistanService
     private static JsonObject Mesaj(string rol, JsonObject parca) =>
         new() { ["role"] = rol, ["parts"] = new JsonArray(parca) };
 
-    // -----------------------------------------------------------------
     // Gemini'ye verilen talimat (asistanın "kişiliği" ve kuralları)
-    // -----------------------------------------------------------------
     private static string Talimat() => $"""
         Sen Sakarya Veteriner Ağı'nın yardımcı asistanısın. Her zaman Türkçe, kısa ve samimi cevap ver.
         Bugünün tarihi: {DateTime.Today:yyyy-MM-dd dddd}.
@@ -203,9 +197,7 @@ public class AsistanService
         - Cevaplarını düz metin olarak yaz; tablo veya kod kullanma.
         """;
 
-    // -----------------------------------------------------------------
-    // Araç tanımları: Gemini araçları SADECE bu açıklamalardan tanır
-    // -----------------------------------------------------------------
+    // Araç tanımları: Gemini araçları sadece bu açıklamalardan tanır
     private static JsonArray AracTanimlari() =>
     [
         Arac("hayvanlarim", "Kullanıcının evcil hayvanlarını listeler.", []),

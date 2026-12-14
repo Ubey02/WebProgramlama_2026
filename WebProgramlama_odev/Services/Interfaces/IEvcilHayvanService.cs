@@ -4,7 +4,7 @@ namespace WebProgramlama_odev.Services.Interfaces;
 
 public interface IEvcilHayvanService
 {
-    // Üyenin KENDİ hayvanları (sahipId ile süzülür)
+    // Üyenin kendi hayvanları (sahipId ile süzülür)
     Task<List<EvcilHayvan>> HayvanlarimAsync(string sahipId);
 
     // Erişim yoksa da null döner (404): başkasının hayvanının varlığı bile belli olmasın

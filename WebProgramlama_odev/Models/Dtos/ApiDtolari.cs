@@ -6,7 +6,7 @@ using WebProgramlama_odev.Helpers;
 namespace WebProgramlama_odev.Models.Dtos;
 
 // DTO (Data Transfer Object): API'nin dışarıya verdiği paketin kalıbı.
-// Entity'nin TAMAMINI değil, sadece gösterilmesi gereken alanları taşır.
+// Entity'nin tamamını değil, sadece gösterilmesi gereken alanları taşır.
 //
 // record: sadece veri taşıyan, kısa yazılan sınıf türü.
 // Parantez içindeki her alan, JSON'da bir alana dönüşür (AdSoyad → "adSoyad").
@@ -22,7 +22,7 @@ public record HekimDto(
     List<string> Hizmetler,
     List<string> CalismaGunleri)
 {
-    // Entity → DTO dönüşümü TEK YERDE: her API ucu bunu çağırır
+    // Entity → DTO dönüşümü tek yerde: her API ucu bunu çağırır
     public static HekimDto Olustur(Veteriner v) => new(
         v.Id,
         v.Kullanici?.AdSoyad ?? "",
@@ -58,9 +58,9 @@ public record HizmetDto(
 
 
 /// <summary>
-/// GİRİŞ DTO'su: API ile randevu almak için gönderilecek bilgiler.
+/// Giriş DTO'su: API ile randevu almak için gönderilecek bilgiler.
 /// Kurallar ([Required], [Range]) uymazsa [ApiController] otomatik 400 döner.
-/// Sahip bilgisi YOK: randevu her zaman giriş yapan üye adına alınır (başkası adına alınamaz).
+/// Sahip bilgisi yok: randevu her zaman giriş yapan üye adına alınır (başkası adına alınamaz).
 /// </summary>
 public class RandevuOlusturDto
 {
@@ -80,7 +80,7 @@ public class RandevuOlusturDto
     public string? SahipNotu { get; set; }
 }
 
-/// <summary>ÇIKIŞ DTO'su: API'nin verdiği randevu bilgisi.</summary>
+/// <summary>çıkış DTO'su: API'nin verdiği randevu bilgisi.</summary>
 public record RandevuDto(
     int Id,
     string Hayvan,
@@ -117,7 +117,7 @@ public class SohbetMesajiDto
     public string Metin { get; set; } = "";
 }
 
-/// <summary>GİRİŞ: POST /api/asistan gövdesi (sohbet geçmişi).</summary>
+/// <summary>giriş: POST /api/asistan gövdesi (sohbet geçmişi).</summary>
 public class AsistanIstegiDto
 {
     [Required, MinLength(1, ErrorMessage = "En az bir mesaj gönderilmeli.")]
@@ -125,5 +125,5 @@ public class AsistanIstegiDto
     public List<SohbetMesajiDto> Mesajlar { get; set; } = [];
 }
 
-/// <summary>ÇIKIŞ: asistanın cevabı.</summary>
+/// <summary>çıkış: asistanın cevabı.</summary>
 public record AsistanCevabiDto(string Cevap);

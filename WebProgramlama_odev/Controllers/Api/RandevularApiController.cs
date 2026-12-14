@@ -42,7 +42,7 @@ public class RandevularApiController : ControllerBase
     public async Task<ActionResult<RandevuDto>> Olustur(RandevuOlusturDto dto)
     {
         // DTO → servisin beklediği istek. Kurallar (çakışma, çalışma saati, geçmiş tarih,
-        // hayvan bu üyenin mi?) MVC formuyla AYNI serviste kontrol edilir.
+        // hayvan bu üyenin mi?) MVC formuyla aynı serviste kontrol edilir.
         var istek = new RandevuIstegi
         {
             EvcilHayvanId = dto.EvcilHayvanId,

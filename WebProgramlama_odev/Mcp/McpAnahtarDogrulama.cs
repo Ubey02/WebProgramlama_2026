@@ -11,7 +11,7 @@ namespace WebProgramlama_odev.Mcp;
 /// <summary>
 /// "McpAnahtari" kimlik doğrulama şeması.
 /// İstekte  Authorization: Bearer svk_...  başlığı varsa anahtarın sahibini bulur
-/// ve isteği O ÜYE giriş yapmış gibi işaretler (User = o üye).
+/// ve isteği O üye giriş yapmış gibi işaretler (User = o üye).
 /// Böylece araçlar, MVC'deki gibi User.KullaniciId() ile "kim?" sorusunu cevaplar.
 /// </summary>
 public class McpAnahtarDogrulama : AuthenticationHandler<AuthenticationSchemeOptions>
@@ -53,7 +53,7 @@ public class McpAnahtarDogrulama : AuthenticationHandler<AuthenticationSchemeOpt
         if (kullanici is null)
             return AuthenticateResult.Fail("Kullanıcı bulunamadı.");
 
-        // 3) Kimlik kartını (claims) hazırla: Id, ad ve ROLLER
+        // 3) Kimlik kartını (claims) hazırla: Id, ad ve roller
         var bilgiler = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, kullanici.Id),      // User.KullaniciId() bunu okur
@@ -68,7 +68,7 @@ public class McpAnahtarDogrulama : AuthenticationHandler<AuthenticationSchemeOpt
         return AuthenticateResult.Success(bilet);
     }
 
-    // Kimlik yoksa / geçersizse: giriş sayfasına YÖNLENDİRME YOK, sadece 401
+    // Kimlik yoksa / geçersizse: giriş sayfasına yönlendirme yok, sadece 401
     protected override Task HandleChallengeAsync(AuthenticationProperties properties)
     {
         Response.StatusCode = StatusCodes.Status401Unauthorized;

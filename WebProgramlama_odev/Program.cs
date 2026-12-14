@@ -11,9 +11,7 @@ using WebProgramlama_odev.Mcp;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ---------------------------------------------------------------
-// SERVİS KAYDI: bu satırlar builder.Build()'dan ÖNCE olmak zorunda
-// ---------------------------------------------------------------
+// Servis kaydı: bu satırlar builder.Build()'dan önce olmak zorunda
 
 // Veritabanı: appsettings.json → ConnectionStrings:DefaultConnection (LocalDB)
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
@@ -51,7 +49,7 @@ builder.Services.ConfigureApplicationCookie(o =>
     o.ExpireTimeSpan = TimeSpan.FromHours(8);
     o.SlidingExpiration = true;
 
-    // API istekleri (/api/...) giriş sayfasına YÖNLENDİRİLMESİN, durum kodu alsın.
+    // API istekleri (/api/...) giriş sayfasına yönlendirilmesin, durum kodu alsın.
     // fetch kullanan JavaScript HTML sayfası değil, 401/403 bekler.
     o.Events.OnRedirectToLogin = ctx =>
     {
@@ -72,11 +70,9 @@ builder.Services.ConfigureApplicationCookie(o =>
 
 });
 
-// ---------------------------------------------------------------
-// SERVİS KATMANI: MVC sayfaları bunları kullanır (iş kuralları tek yerde)
+// Servis katmanı: MVC sayfaları, REST API ve MCP bunları kullanır (iş kuralları tek yerde)
 // AddScoped: her HTTP isteğine bir nesne. DbContext de scoped olduğu için uyumlu.
 // "Biri IHizmetService isterse HizmetService ver" demek.
-// ---------------------------------------------------------------
 builder.Services.AddScoped<IUzmanlikAlaniService, UzmanlikAlaniService>();
 builder.Services.AddScoped<IKlinikService, KlinikService>();
 builder.Services.AddScoped<IHizmetService, HizmetService>();
@@ -87,19 +83,17 @@ builder.Services.AddScoped<IRandevuService, RandevuService>();
 builder.Services.AddScoped<IFotografService, FotografService>();
 builder.Services.AddScoped<IMcpAnahtarService, McpAnahtarService>();
 
-// ---------------------------------------------------------------
-// MCP kimlik doğrulaması: çerez YERİNE "Authorization: Bearer svk_..." anahtarı
-// ---------------------------------------------------------------
+// MCP kimlik doğrulaması: çerez yerine "Authorization: Bearer svk_..." anahtarı
 builder.Services.AddAuthentication()
     .AddScheme<AuthenticationSchemeOptions, McpAnahtarDogrulama>(McpAnahtarDogrulama.Sema, null);
 
-// "McpUye" kuralı: kimlik ANAHTARDAN gelmeli (çerez sayılmaz) ve kişi Üye olmalı
+// "McpUye" kuralı: kimlik anahtardan gelmeli (çerez sayılmaz) ve kişi Üye olmalı
 builder.Services.AddAuthorization(o => o.AddPolicy("McpUye", kural => kural
     .AddAuthenticationSchemes(McpAnahtarDogrulama.Sema)
     .RequireAuthenticatedUser()
     .RequireRole(SeedData.RolUye)));
 
-// MCP SUNUCUSU: yapay zekâ asistanlarının çağıracağı araçlar → adres: /mcp
+// MCP sunucusu: yapay zekâ asistanlarının çağıracağı araçlar → adres: /mcp
 builder.Services.AddMcpServer()
     .WithHttpTransport(o => o.Stateless = true)   // her istek bağımsız (oturum tutulmaz)
     .WithTools<VeterinerAraclari>();              // araçlar bu sınıftan okunur
@@ -136,10 +130,8 @@ using (var scope = app.Services.CreateScope())
     await SeedData.BaslatAsync(scope.ServiceProvider);
 }
 
-// ---------------------------------------------------------------
-// Kültür sabitleme (hocanın Program.cs'indeki gibi):
+// Kültür sabitleme:
 // "4,2" kilo ve "150,50" ücret her makinede aynı okunsun.
-// ---------------------------------------------------------------
 var trTR = new CultureInfo("tr-TR");
 app.UseRequestLocalization(new RequestLocalizationOptions
 {
@@ -148,9 +140,7 @@ app.UseRequestLocalization(new RequestLocalizationOptions
     SupportedUICultures = [trTR]
 });
 
-// ---------------------------------------------------------------
-// MIDDLEWARE (ara katman) SIRASI: sıra önemlidir!
-// ---------------------------------------------------------------
+// Middleware (ara katman) sırası: sıra önemlidir!
 if (app.Environment.IsDevelopment())
 {
     app.UseMigrationsEndPoint();
@@ -173,7 +163,7 @@ app.UseAuthorization();
 app.UseStaticFiles();
 app.MapStaticAssets();
 
-// Area (Admin, Veteriner bölümleri) rotası: genel rotadan ÖNCE yazılmalı
+// Area (Admin, Hekim bölümleri) rotası: genel rotadan önce yazılmalı
 app.MapControllerRoute(
     name: "areas",
     pattern: "{area:exists}/{controller=Home}/{action=Index}/{id:int?}")
@@ -186,7 +176,7 @@ app.MapControllerRoute(
 // [Route("api/...")] yazılmış API controller'larının adreslerini etkinleştir
 app.MapControllers();
 
-// MCP ucu: sadece geçerli anahtarı olan ÜYELER (anahtar yoksa 401, üye değilse 403)
+// MCP ucu: sadece geçerli anahtarı olan üyeler (anahtar yoksa 401, üye değilse 403)
 app.MapMcp("/mcp").RequireAuthorization("McpUye");
 
 app.Run();

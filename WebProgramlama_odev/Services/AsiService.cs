@@ -44,7 +44,7 @@ public class AsiService : IAsiService
         return asi;
     }
 
-    // Aşı kaydını yalnızca VETERİNER (randevusu olan hayvana) veya ADMIN girer/değiştirir.
+    // Aşı kaydını yalnızca veteriner (randevusu olan hayvana) veya admin girer/değiştirir.
     // Sahip aşıları yalnızca görür: tıbbi kaydı sahibinin değiştirmesi mantıklı değil.
     private static bool YazabilirMi(IslemYapan kim) => kim.Admin || kim.Veteriner;
     private const string YetkiMesaji = "Aşı kayıtlarını yalnızca veteriner hekim girebilir.";

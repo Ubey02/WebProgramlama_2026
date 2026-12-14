@@ -25,7 +25,7 @@ public class AsistanApiController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<AsistanCevabiDto>> Sor(AsistanIstegiDto istek, CancellationToken iptal)
     {
-        // Anahtar girilmemişse (ör. hocanın bilgisayarı): site bozulmaz, anlaşılır mesaj
+        // Anahtar girilmemişse: site bozulmaz, anlaşılır mesaj
         if (!_asistan.Hazir)
             return StatusCode(StatusCodes.Status503ServiceUnavailable,
                 new { hata = "Asistan henüz yapılandırılmadı (Gemini anahtarı yok)." });   // 503
@@ -36,7 +36,7 @@ public class AsistanApiController : ControllerBase
 
         var gecmis = istek.Mesajlar.Select(m => new SohbetMesaji(m.Rol, m.Metin.Trim())).ToList();
 
-        // User: giriş yapan üye → araçlar SADECE onun verisini görür
+        // User: giriş yapan üye → araçlar sadece onun verisini görür
         var cevap = await _asistan.SorAsync(gecmis, User, iptal);
 
         if (string.IsNullOrWhiteSpace(cevap))

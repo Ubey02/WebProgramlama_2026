@@ -6,7 +6,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
     <h2 class="mb-0">Hekimlerimiz</h2>
 
-    @* Filtre değişince sayfa YENİLENMEZ: JavaScript fetch ile /api/hekimler'e sorar *@
+    @* Filtre değişince sayfa yenilenmez: JavaScript fetch ile /api/hekimler'e sorar *@
     <form id="filtreForm" class="d-flex gap-2">
         <select name="klinikId" asp-items="ViewBag.Klinikler" class="form-select">
             <option value="">Tüm klinikler</option>
@@ -63,7 +63,7 @@
         const bosMesaj = document.getElementById("bosMesaj");
         const hataMesaj = document.getElementById("hataMesaj");
 
-        // Küçük yardımcı: etiket oluştur, sınıfını ve YAZISINI ver.
+        // Küçük yardımcı: etiket oluştur, sınıfını ve yazısını ver.
         // textContent kullanıyoruz: gelen veri HTML olarak çalıştırılmaz (XSS koruması)
         function olustur(etiket, sinif, yazi) {
             const e = document.createElement(etiket);
@@ -72,7 +72,7 @@
             return e;
         }
 
-        // API'den gelen BİR hekimden, sunucunun çizdiği kartın aynısını üret
+        // API'den gelen bir hekimden, sunucunun çizdiği kartın aynısını üret
         function kartCiz(h) {
             const govde = olustur("div", "card-body");
             govde.append(
@@ -106,10 +106,10 @@
             new FormData(form).forEach((deger, ad) => { if (deger) parametreler.append(ad, deger); });
 
             try {
-                // 1) İSTEK: arka planda API'ye git (sayfa yenilenmez)
+                // 1) İstek: arka planda API'ye git (sayfa yenilenmez)
                 const cevap = await fetch("/api/hekimler?" + parametreler);
 
-                // 2) DURUM KODU: 200 değilse hata say
+                // 2) Durum kodu: 200 değilse hata say
                 if (!cevap.ok) throw new Error("Hekimler alınamadı (" + cevap.status + ")");
 
                 // 3) JSON'ı JavaScript dizisine çevir

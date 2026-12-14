@@ -6,8 +6,8 @@ using WebProgramlama_odev.Models.Enums;
 namespace WebProgramlama_odev.ViewModels;
 
 /// <summary>
-/// Hayvan ekleme VE düzenleme formu (ikisi aynı alanları kullanıyor).
-/// SahipId YOK: sahibi her zaman giriş yapan kullanıcı (over-posting koruması).
+/// Hayvan ekleme ve düzenleme formu (ikisi aynı alanları kullanıyor).
+/// SahipId yok: sahibi her zaman giriş yapan kullanıcı (over-posting koruması).
 /// </summary>
 public class EvcilHayvanFormVM : IValidatableObject
 {
@@ -26,7 +26,7 @@ public class EvcilHayvanFormVM : IValidatableObject
     [Display(Name = "Irkı")]
     public string? Irk { get; set; }
 
-    // Hocanın kuralı: nullable + [Required]. Boş kutu null bağlanır, bizim mesajımız görünür.
+    // Nullable + [Required]: boş kutu null bağlanır, bizim mesajımız görünür.
     [Required(ErrorMessage = "{0} boş bırakılamaz.")]
     [DataType(DataType.Date)]
     [Display(Name = "Doğum Tarihi")]

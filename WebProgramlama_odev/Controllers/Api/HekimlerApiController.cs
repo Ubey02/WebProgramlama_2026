@@ -30,7 +30,7 @@ public class HekimlerApiController : ControllerBase   // ControllerBase: View yo
     }
 
     // GET /api/hekimler/3 → tek hekim
-    // {id:int}: adresteki son parça SAYI olmalı (/api/hekimler/abc bu metoda hiç gelmez)
+    // {id:int}: adresteki son parça sayı olmalı (/api/hekimler/abc bu metoda hiç gelmez)
     [HttpGet("{id:int}")]
     public async Task<ActionResult<HekimDto>> Getir(int id)
     {

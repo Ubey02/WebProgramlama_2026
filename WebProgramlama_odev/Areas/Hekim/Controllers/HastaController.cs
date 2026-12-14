@@ -7,7 +7,7 @@ using WebProgramlama_odev.Services.Interfaces;
 namespace WebProgramlama_odev.Areas.Hekim.Controllers;
 
 /// <summary>
-/// Hekimin hastaları. Yalnızca KENDİSİNDE randevusu olan hayvanları görür (servis kontrol eder).
+/// Hekimin hastaları. Yalnızca kendisinde randevusu olan hayvanları görür (servis kontrol eder).
 /// </summary>
 [Area("Hekim")]
 [Authorize(Roles = SeedData.RolVeteriner)]
