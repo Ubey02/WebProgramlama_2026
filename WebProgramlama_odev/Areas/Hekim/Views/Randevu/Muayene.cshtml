@@ -1,0 +1,78 @@
+@model MuayeneFormVM
+@{
+    var r = (Randevu)ViewBag.Randevu;
+    var gecmis = (List<Randevu>)ViewBag.Gecmis;
+    var duzenleme = r.MuayeneNotu is not null;
+    ViewData["Title"] = $"Muayene - {r.EvcilHayvan?.Ad}";
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left"></i> Randevular</a>
+        <h2 class="mb-0 mt-1">@(duzenleme ? "Muayene notunu düzenle" : "Muayene")</h2>
+        <div class="text-secondary small">
+            @r.BaslangicZamani.ToString("dd.MM.yyyy HH:mm") · @r.Hizmet?.Ad (@r.SureDakika dk) · @r.Hizmet?.Klinik?.Ad
+        </div>
+    </div>
+    <span class="@GorunumYardimcisi.DurumRenk(r.Durum)">@r.Durum.GorunenAd()</span>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-4">
+        @if (ViewBag.Takvim is AsiTakvimi takvim)
+        {
+            <partial name="_HastaOzet" model="takvim" />
+        }
+    </div>
+
+    <div class="col-xl-8">
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-clipboard2-pulse me-2"></i>Muayene notu</div>
+            <div class="card-body">
+                <form asp-action="Muayene" asp-route-id="@Model.RandevuId" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                    <input type="hidden" asp-for="RandevuId" />
+
+                    <div class="mb-3">
+                        <label asp-for="Sikayet" class="form-label"></label>
+                        <textarea asp-for="Sikayet" class="form-control" rows="2" placeholder="Sahibin anlattığı şikâyet"></textarea>
+                        <span asp-validation-for="Sikayet" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Tani" class="form-label"></label> <span class="text-danger">*</span>
+                        <input asp-for="Tani" class="form-control" placeholder="Örn. hafif gastrit" autofocus />
+                        <span asp-validation-for="Tani" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Tedavi" class="form-label"></label>
+                        <textarea asp-for="Tedavi" class="form-control" rows="3" placeholder="İlaç, doz, süre, diyet..."></textarea>
+                        <span asp-validation-for="Tedavi" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Not" class="form-label"></label>
+                        <textarea asp-for="Not" class="form-control" rows="2" placeholder="Kontrol önerisi, dikkat edilecekler..."></textarea>
+                        <span asp-validation-for="Not" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check2-circle me-1"></i>@(duzenleme ? "Güncelle" : "Kaydet ve tamamla")
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                        @if (!duzenleme)
+                        {
+                            <span class="small text-secondary ms-auto">Kaydedince randevu "Tamamlandı" olur.</span>
+                        }
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <h5 class="mb-3"><i class="bi bi-clock-history me-2"></i>Önceki muayeneler</h5>
+        <partial name="_MuayeneGecmisi" model="gecmis" />
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

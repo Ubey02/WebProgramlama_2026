@@ -1,0 +1,62 @@
+﻿@model UyeDetayVM
+@{
+    ViewData["Title"] = Model.Uye.AdSoyad;
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left"></i> Üyeler</a>
+        <h2 class="mb-0 mt-1">@Model.Uye.AdSoyad</h2>
+        <div class="text-secondary small">
+            <i class="bi bi-envelope me-1"></i>@Model.Uye.Email
+            @if (!string.IsNullOrEmpty(Model.Uye.PhoneNumber)) { <span> · <i class="bi bi-telephone me-1"></i>@Model.Uye.PhoneNumber</span> }
+        </div>
+    </div>
+</div>
+
+<h5 class="mb-3">Hayvanları (@Model.Hayvanlar.Count)</h5>
+@if (!Model.Hayvanlar.Any())
+{
+    <div class="card p-3 text-secondary mb-4">Kayıtlı hayvanı yok.</div>
+}
+<div class="row g-3 mb-4">
+    @foreach (var h in Model.Hayvanlar)
+    {
+        <div class="col-md-6 col-xl-4">
+            <a asp-area="" asp-controller="EvcilHayvan" asp-action="Detay" asp-route-id="@h.Id" class="card p-3 h-100 text-decoration-none text-body">
+                <div class="fw-semibold">@GorunumYardimcisi.TurSimge(h.Tur) @h.Ad</div>
+                <div class="small text-secondary">@h.Tur.GorunenAd() · @GorunumYardimcisi.Yas(h.DogumTarihi) · @h.AsiKayitlari.Count aşı kaydı</div>
+            </a>
+        </div>
+    }
+</div>
+
+<h5 class="mb-3">Randevuları (@Model.Randevular.Count)</h5>
+@if (!Model.Randevular.Any())
+{
+    <div class="card p-3 text-secondary">Randevusu yok.</div>
+}
+else
+{
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Tarih</th><th>Hayvan</th><th>Hizmet / Hekim</th><th>Durum</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.Randevular)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@r.BaslangicZamani.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>@r.EvcilHayvan?.Ad</td>
+                            <td>
+                                <div>@r.Hizmet?.Ad</div>
+                                <div class="small text-secondary">@r.Veteriner?.Kullanici?.AdSoyad · @r.Hizmet?.Klinik?.Ad</div>
+                            </td>
+                            <td><span class="@GorunumYardimcisi.DurumRenk(r.Durum)">@r.Durum.GorunenAd()</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

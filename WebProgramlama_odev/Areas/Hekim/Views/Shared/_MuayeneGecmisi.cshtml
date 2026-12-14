@@ -1,0 +1,63 @@
+@model List<Randevu>
+@{
+    var ben = User.KullaniciId();
+    var simdi = DateTime.Now;
+}
+
+@if (!Model.Any())
+{
+    <div class="text-secondary">Geçmiş kayıt yok.</div>
+}
+
+@foreach (var r in Model)
+{
+    var benim = r.Veteriner?.KullaniciId == ben;
+    <div class="card mb-3 @(r.MuayeneNotu is not null ? "border-start border-3 border-success" : "")">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+                <div>
+                    <div class="fw-semibold">@r.BaslangicZamani.ToString("dd.MM.yyyy HH:mm") · @r.Hizmet?.Ad</div>
+                    <div class="small text-secondary">
+                        @r.Veteriner?.Unvan @r.Veteriner?.Kullanici?.AdSoyad · @r.Hizmet?.Klinik?.Ad
+                        @if (benim) { <span class="badge text-bg-light border ms-1">sizin</span> }
+                    </div>
+                </div>
+                <div class="d-flex align-items-start gap-2">
+                    <span class="@GorunumYardimcisi.DurumRenk(r.Durum)">@r.Durum.GorunenAd()</span>
+                    @* Yalnızca KENDİ randevusu: onaylı ve saati gelmişse muayene, tamamlanmışsa not düzenleme *@
+                    @if (benim && r.Durum == RandevuDurumu.Onaylandi && r.BaslangicZamani <= simdi)
+                    {
+                        <a asp-area="Hekim" asp-controller="Randevu" asp-action="Muayene" asp-route-id="@r.Id" class="btn btn-sm btn-primary">
+                            <i class="bi bi-clipboard2-pulse"></i> Muayene et
+                        </a>
+                    }
+                    else if (benim && r.Durum == RandevuDurumu.Tamamlandi)
+                    {
+                        <a asp-area="Hekim" asp-controller="Randevu" asp-action="Muayene" asp-route-id="@r.Id" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-pencil"></i> Notu düzenle
+                        </a>
+                    }
+                </div>
+            </div>
+
+            @if (r.MuayeneNotu is not null)
+            {
+                var n = r.MuayeneNotu;
+                <dl class="row small mb-0 mt-2">
+                    @if (n.Sikayet is not null) { <dt class="col-sm-3">Şikâyet</dt><dd class="col-sm-9">@n.Sikayet</dd> }
+                    <dt class="col-sm-3">Tanı</dt><dd class="col-sm-9">@n.Tani</dd>
+                    @if (n.Tedavi is not null) { <dt class="col-sm-3">Tedavi</dt><dd class="col-sm-9">@n.Tedavi</dd> }
+                    @if (n.Not is not null) { <dt class="col-sm-3">Not</dt><dd class="col-sm-9">@n.Not</dd> }
+                </dl>
+            }
+            else if (r.SahipNotu is not null)
+            {
+                <div class="small fst-italic text-secondary mt-2">Sahibin notu: "@r.SahipNotu"</div>
+            }
+            @if (r.Durum == RandevuDurumu.Reddedildi && r.RedNedeni is not null)
+            {
+                <div class="small text-danger mt-2">Ret nedeni: @r.RedNedeni</div>
+            }
+        </div>
+    </div>
+}

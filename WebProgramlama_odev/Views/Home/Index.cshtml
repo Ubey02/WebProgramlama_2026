@@ -1,0 +1,105 @@
+﻿@model List<Klinik>
+@{
+    ViewData["Title"] = "Ana Sayfa";
+
+    // Kartların gideceği yer ROLE göre değişir (giriş yoksa giriş sayfası, sonra geri döner)
+    string randevuAdres, randevuYazi, asiAdres, asiYazi;
+    if (User.IsInRole(SeedData.RolAdmin))
+    {
+        randevuAdres = Url.Action("Index", "Randevu", new { area = "Admin" })!; randevuYazi = "Randevuları yönet";
+        asiAdres = Url.Action("Index", "Uye", new { area = "Admin" })!; asiYazi = "Üyeler ve hayvanları";
+    }
+    else if (User.IsInRole(SeedData.RolVeteriner))
+    {
+        randevuAdres = Url.Action("Index", "Randevu", new { area = "Hekim" })!; randevuYazi = "Randevularım";
+        asiAdres = Url.Action("Index", "Hasta", new { area = "Hekim" })!; asiYazi = "Hastalarım ve aşıları";
+    }
+    else if (User.IsInRole(SeedData.RolUye))
+    {
+        randevuAdres = Url.Action("Olustur", "Randevu", new { area = "" })!; randevuYazi = "Randevu al";
+        asiAdres = Url.Action("Index", "EvcilHayvan", new { area = "" })!; asiYazi = "Hayvanlarımın aşıları";
+    }
+    else
+    {
+        // returnUrl: giriş yaptıktan sonra kullanıcı istediği sayfaya geri gelir
+        randevuAdres = Url.Action("Giris", "Hesap", new { area = "", returnUrl = "/Randevu/Olustur" })!; randevuYazi = "Giriş yapıp randevu al";
+        asiAdres = Url.Action("Giris", "Hesap", new { area = "", returnUrl = "/EvcilHayvan" })!; asiYazi = "Giriş yapıp aşıları gör";
+    }
+}
+
+<section class="hero-vet p-4 p-md-5 mb-5">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <span class="rozet rozet-tamam mb-3"><i class="bi bi-geo-alt me-1"></i>Sakarya genelinde @Model.Count klinik</span>
+            <h1 class="display-6 fw-bold mt-2">Dostunuzun sağlığı güvende</h1>
+            <p class="lead text-secondary mb-4">
+                Online randevu alın, aşı takvimini takip edin, muayene geçmişine her an ulaşın.
+            </p>
+
+            @if (!User.Identity!.IsAuthenticated)
+            {
+                <a class="btn btn-primary btn-lg me-2" asp-controller="Hesap" asp-action="Kayit">Hemen Üye Ol</a>
+                <a class="btn btn-outline-primary btn-lg" asp-controller="Hizmet" asp-action="Index">Hizmetleri İncele</a>
+            }
+            else if (User.IsInRole(SeedData.RolUye))
+            {
+                <a class="btn btn-primary btn-lg me-2" asp-controller="Randevu" asp-action="Olustur">
+                    <i class="bi bi-calendar-plus me-1"></i> Randevu Al
+                </a>
+                <a class="btn btn-outline-primary btn-lg" asp-controller="EvcilHayvan" asp-action="Index">Hayvanlarım</a>
+            }
+            else if (User.IsInRole(SeedData.RolVeteriner))
+            {
+                <a class="btn btn-primary btn-lg" asp-area="Hekim" asp-controller="Home" asp-action="Index">Hekim Paneline Git</a>
+            }
+            else if (User.IsInRole(SeedData.RolAdmin))
+            {
+                <a class="btn btn-primary btn-lg" asp-area="Admin" asp-controller="Home" asp-action="Index">Yönetim Paneline Git</a>
+            }
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card p-3">
+                <div class="d-flex align-items-center gap-3 mb-1">
+                    <span class="ikon-kutu"><i class="bi bi-building"></i></span>
+                    <div class="fw-semibold">Kliniklerimiz</div>
+                </div>
+
+                @* Her klinik için bir satır: ad, adres, telefon, çalışma saatleri *@
+                @foreach (var k in Model)
+                {
+                    <div class="border-top pt-2 mt-2">
+                        <div class="fw-semibold">@k.Ad</div>
+                        <div class="small text-secondary">
+                            <i class="bi bi-geo-alt me-1"></i>@k.Adres ·
+                            <i class="bi bi-telephone me-1"></i>@k.Telefon
+                        </div>
+                        <div class="small text-secondary">
+                            <i class="bi bi-clock me-1"></i>@GorunumYardimcisi.SaatOzeti(k.CalismaSaatleri)
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="row g-4 mb-4">
+    <div class="col-md-6">
+        @* position-relative + stretched-link: kartın TAMAMI tıklanabilir olur *@
+        <div class="card h-100 p-4 card-hover position-relative">
+            <span class="ikon-kutu mb-3"><i class="bi bi-calendar-check"></i></span>
+            <h5>Kolay randevu</h5>
+            <p class="text-secondary mb-2">Hizmeti ve hekimi seçin, uygun saatleri anında görün.</p>
+            <a href="@randevuAdres" class="stretched-link fw-semibold mt-auto">@randevuYazi <i class="bi bi-arrow-right"></i></a>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100 p-4 card-hover position-relative">
+            <span class="ikon-kutu mb-3"><i class="bi bi-shield-plus"></i></span>
+            <h5>Aşı takibi</h5>
+            <p class="text-secondary mb-2">Geçmiş ve yaklaşan aşılar tek ekranda, geciken aşılar için uyarı.</p>
+            <a href="@asiAdres" class="stretched-link fw-semibold mt-auto">@asiYazi <i class="bi bi-arrow-right"></i></a>
+        </div>
+    </div>
+</section>

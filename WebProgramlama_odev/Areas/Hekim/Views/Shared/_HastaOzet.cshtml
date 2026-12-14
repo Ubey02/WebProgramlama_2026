@@ -1,0 +1,75 @@
+@model AsiTakvimi
+@{
+    var h = Model.Hayvan;
+}
+
+<div class="card mb-4">
+    @if (h.FotografYolu is not null)
+    {
+        <img src="@h.FotografYolu" alt="@h.Ad" class="hayvan-foto" style="height: 180px;" />
+    }
+    else
+    {
+        <div class="hayvan-foto-yok" style="height: 180px;">@GorunumYardimcisi.TurSimge(h.Tur)</div>
+    }
+    <div class="card-body">
+        <h5 class="mb-1">
+            <a asp-area="Hekim" asp-controller="Hasta" asp-action="Detay" asp-route-id="@h.Id" class="text-decoration-none">@h.Ad</a>
+        </h5>
+        <div class="small text-secondary mb-3">
+            @h.Tur.GorunenAd()@(h.Irk is null ? "" : $" · {h.Irk}") · @GorunumYardimcisi.Yas(h.DogumTarihi) · @h.Kilo.ToString("0.##") kg
+        </div>
+
+        <div class="small fw-semibold mb-1">Sahibi</div>
+        <div class="small">@h.Sahip?.AdSoyad</div>
+        <div class="small text-secondary"><i class="bi bi-envelope me-1"></i>@h.Sahip?.Email</div>
+        @if (!string.IsNullOrEmpty(h.Sahip?.PhoneNumber))
+        {
+            <div class="small text-secondary"><i class="bi bi-telephone me-1"></i>@h.Sahip.PhoneNumber</div>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-shield-check me-2"></i>Aşılar</span>
+        @* Aşı formu ana sitede (Asi controller); kaydedince bu karta geri döner *@
+        <a asp-area="" asp-controller="Asi" asp-action="Ekle" asp-route-hayvanId="@h.Id" class="btn btn-sm btn-primary">
+            <i class="bi bi-plus-lg"></i> Aşı ekle
+        </a>
+    </div>
+    <div class="card-body small">
+        @if (Model.Geciken.Any())
+        {
+            <div class="text-danger mb-2">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i><strong>Geciken:</strong>
+                @string.Join(", ", Model.Geciken.Select(a => $"{a.AsiAdi} ({a.SonrakiDozTarihi:dd.MM.yyyy})"))
+            </div>
+        }
+        @if (Model.Yaklasan.Any())
+        {
+            <div class="mb-2 d-flex flex-wrap gap-1">
+                @foreach (var a in Model.Yaklasan)
+                {
+                    <span class="@GorunumYardimcisi.AsiRenk(a.SonrakiDozTarihi)">@a.AsiAdi · @a.SonrakiDozTarihi!.Value.ToString("dd.MM.yyyy")</span>
+                }
+            </div>
+        }
+        @if (!Model.Gecmis.Any())
+        {
+            <span class="text-secondary">Aşı kaydı yok.</span>
+        }
+        else
+        {
+            <ul class="list-unstyled mb-0">
+                @foreach (var a in Model.Gecmis)
+                {
+                    <li class="d-flex justify-content-between border-top py-1">
+                        <span>@a.AsiAdi <span class="text-secondary">· @a.YapildigiTarih.ToString("dd.MM.yyyy")</span></span>
+                        <a asp-area="" asp-controller="Asi" asp-action="Duzenle" asp-route-id="@a.Id" title="Düzenle"><i class="bi bi-pencil"></i></a>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</div>

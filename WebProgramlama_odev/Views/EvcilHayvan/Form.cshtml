@@ -1,0 +1,77 @@
+﻿@model EvcilHayvanFormVM
+@{
+    var yeni = Model.Id == 0;
+    ViewData["Title"] = yeni ? "Yeni Hayvan" : $"{Model.Ad} - Düzenle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="sayfa-baslik">
+            <h2 class="mb-0">@(yeni ? "Yeni hayvan ekle" : "Bilgileri düzenle")</h2>
+        </div>
+
+        <div class="card">
+            <div class="card-body p-4">
+                @* enctype="multipart/form-data": dosya gönderebilmek için ŞART *@
+                <form asp-action="@(yeni ? "Ekle" : "Duzenle")" asp-route-id="@(yeni ? null : Model.Id)"
+                      method="post" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                    <input type="hidden" asp-for="Id" />
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="Ad" class="form-label"></label>
+                            <input asp-for="Ad" class="form-control" autofocus />
+                            <span asp-validation-for="Ad" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Tur" class="form-label"></label>
+                            @* GetEnumSelectList: enum'dan açılır liste üretir, [Display] adlarını kullanır *@
+                            <select asp-for="Tur" asp-items="Html.GetEnumSelectList<HayvanTuru>()" class="form-select">
+                                <option value="">Seçiniz</option>
+                            </select>
+                            <span asp-validation-for="Tur" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Irk" class="form-label"></label>
+                            <input asp-for="Irk" class="form-control" placeholder="Van Kedisi" />
+                            <span asp-validation-for="Irk" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="DogumTarihi" class="form-label"></label>
+                            <input asp-for="DogumTarihi" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="DogumTarihi" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="Kilo" class="form-label"></label>
+                            <input asp-for="Kilo" class="form-control" placeholder="4,2" />
+                            <span asp-validation-for="Kilo" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-12">
+                            <label asp-for="Fotograf" class="form-label"></label>
+                            <div class="d-flex align-items-center gap-3">
+                                @if (Model.MevcutFotografYolu is not null)
+                                {
+                                    <img src="@Model.MevcutFotografYolu" alt="Mevcut fotoğraf" class="rounded border" style="width:72px;height:72px;object-fit:cover;" />
+                                }
+                                <input asp-for="Fotograf" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+                            </div>
+                            <div class="form-text">İsteğe bağlı. JPG, PNG veya WEBP, en fazla 2 MB.@(Model.MevcutFotografYolu is null ? "" : " Yeni fotoğraf seçerseniz eskisinin yerine geçer.")</div>
+                            <span asp-validation-for="Fotograf" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary px-4">Kaydet</button>
+                        <a asp-action="@(yeni ? "Index" : "Detay")" asp-route-id="@(yeni ? null : Model.Id)" class="btn btn-outline-secondary">Vazgeç</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

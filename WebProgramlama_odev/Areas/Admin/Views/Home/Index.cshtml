@@ -1,0 +1,88 @@
+﻿@model AdminPanelVM
+@{
+    ViewData["Title"] = "Yönetim Paneli";
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <h2 class="mb-0">Yönetim Paneli</h2>
+        <div class="text-secondary small">@DateTime.Today.ToString("dd MMMM yyyy, dddd") · Sakarya Veteriner Ağı</div>
+    </div>
+    <a asp-controller="Randevu" asp-action="Index" asp-route-durum="@((int)RandevuDurumu.Bekliyor)" class="btn btn-outline-primary">
+        <i class="bi bi-hourglass-split me-1"></i>Onay bekleyenler (@Model.Bekleyen)
+    </a>
+</div>
+
+@{
+    var kartlar = new (string Simge, string Baslik, int Deger, string Ek)[]
+    {
+        ("bi-sun", "Bugünkü randevu", Model.BugunRandevu, ""),
+        ("bi-hourglass-split", "Onay bekleyen", Model.Bekleyen, ""),
+        ("bi-check2-circle", "Bu ay tamamlanan", Model.TamamlananBuAy, ""),
+        ("bi-person-badge", "Hekim", Model.HekimSayisi, ""),
+        ("bi-people", "Üye", Model.UyeSayisi, ""),
+        ("bi-heart", "Kayıtlı hayvan", Model.HayvanSayisi, "")
+    };
+}
+<div class="row g-3 mb-4">
+    @foreach (var k in kartlar)
+    {
+        <div class="col-6 col-md-4 col-xxl-2">
+            <div class="card p-3 h-100 @k.Ek">
+                <div class="small text-secondary"><i class="bi @k.Simge me-1"></i>@k.Baslik</div>
+                <div class="fs-3 fw-semibold">@k.Deger</div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="card mb-4">
+    <div class="card-header"><i class="bi bi-building me-2"></i>Klinikler</div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr><th>Klinik</th><th class="text-center">Hekim</th><th class="text-center">Hizmet</th><th class="text-center">Yaklaşan randevu</th><th class="text-center">Onay bekleyen</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var k in Model.Klinikler)
+                {
+                    <tr>
+                        <td class="fw-semibold">@k.Ad</td>
+                        <td class="text-center">@k.HekimSayisi</td>
+                        <td class="text-center">@k.HizmetSayisi</td>
+                        <td class="text-center">@k.YaklasanRandevu</td>
+                        <td class="text-center">
+                            @if (k.Bekleyen > 0) { <span class="badge text-bg-warning">@k.Bekleyen</span> } else { <span class="text-secondary">0</span> }
+                        </td>
+                        <td class="text-end">
+                            <a asp-controller="Randevu" asp-action="Index" asp-route-klinikId="@k.Id" class="btn btn-sm btn-outline-primary">Randevular</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><i class="bi bi-clock-history me-2"></i>Son oluşturulan randevular</div>
+    @if (!Model.SonRandevular.Any())
+    {
+        <div class="card-body text-secondary">Henüz randevu yok.</div>
+    }
+    else
+    {
+        <ul class="list-group list-group-flush">
+            @foreach (var r in Model.SonRandevular)
+            {
+                <li class="list-group-item d-flex flex-wrap justify-content-between gap-2">
+                    <div>
+                        <div class="fw-semibold">@r.BaslangicZamani.ToString("dd.MM.yyyy HH:mm") · @r.EvcilHayvan?.Ad <span class="small text-secondary">(@r.EvcilHayvan?.Sahip?.AdSoyad)</span></div>
+                        <div class="small text-secondary">@r.Hizmet?.Ad · @r.Veteriner?.Kullanici?.AdSoyad · @r.Hizmet?.Klinik?.Ad</div>
+                    </div>
+                    <span class="@GorunumYardimcisi.DurumRenk(r.Durum) align-self-start">@r.Durum.GorunenAd()</span>
+                </li>
+            }
+        </ul>
+    }
+</div>

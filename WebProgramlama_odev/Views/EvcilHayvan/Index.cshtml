@@ -1,0 +1,78 @@
+﻿@model List<EvcilHayvan>
+@{
+    ViewData["Title"] = "Hayvanlarım";
+    var bugun = DateTime.Today;
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <h2 class="mb-0">Hayvanlarım</h2>
+        <div class="text-secondary small">@Model.Count kayıtlı dost</div>
+    </div>
+    <a asp-action="Ekle" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Yeni Hayvan</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card p-5 text-center">
+        <div class="display-4 mb-2">🐾</div>
+        <h5>İlk dostunuzu ekleyin</h5>
+        <p class="text-secondary">Aşı takvimini ve randevularını buradan takip edebilirsiniz.</p>
+        <div><a asp-action="Ekle" class="btn btn-primary">Hayvan Ekle</a></div>
+    </div>
+}
+
+<div class="row g-4">
+    @foreach (var h in Model)
+    {
+        // En yakın gelecek aşı (yoksa null)
+        var siradakiAsi = h.AsiKayitlari
+            .Where(a => a.SonrakiDozTarihi >= bugun)
+            .OrderBy(a => a.SonrakiDozTarihi)
+            .FirstOrDefault();
+        var gecikenVar = h.AsiKayitlari.Any(a => a.SonrakiDozTarihi < bugun);
+
+        <div class="col-sm-6 col-lg-4">
+            <div class="card h-100 card-hover">
+                @if (h.FotografYolu is not null)
+                {
+                    <img src="@h.FotografYolu" alt="@h.Ad" class="hayvan-foto" />
+                }
+                else
+                {
+                    <div class="hayvan-foto-yok">@GorunumYardimcisi.TurSimge(h.Tur)</div>
+                }
+
+                <div class="card-body">
+                    <h5 class="card-title mb-1">@h.Ad</h5>
+                    <div class="text-secondary small mb-3">
+                        @h.Tur.GorunenAd()@(h.Irk is null ? "" : $" · {h.Irk}")
+                        · @GorunumYardimcisi.Yas(h.DogumTarihi) · @h.Kilo.ToString("0.##") kg
+                    </div>
+
+                    @if (gecikenVar)
+                    {
+                        <span class="rozet rozet-red"><i class="bi bi-exclamation-circle me-1"></i>Geciken aşı var</span>
+                    }
+                    else if (siradakiAsi is not null)
+                    {
+                        <span class="@GorunumYardimcisi.AsiRenk(siradakiAsi.SonrakiDozTarihi)">
+                            <i class="bi bi-shield-plus me-1"></i>@siradakiAsi.AsiAdi · @siradakiAsi.SonrakiDozTarihi!.Value.ToString("dd.MM.yyyy")
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="rozet">Planlı aşı yok</span>
+                    }
+                </div>
+
+                <div class="card-footer bg-transparent d-flex gap-2">
+                    <a asp-action="Detay" asp-route-id="@h.Id" class="btn btn-sm btn-primary flex-fill">Detay</a>
+                    <a asp-action="Duzenle" asp-route-id="@h.Id" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-pencil"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    }
+</div>

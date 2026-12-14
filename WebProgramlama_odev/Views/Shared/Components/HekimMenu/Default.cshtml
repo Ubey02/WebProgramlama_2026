@@ -1,0 +1,35 @@
+﻿@model WebProgramlama_odev.ViewComponents.HekimMenuVM
+@{
+    // Menü maddesi aktif sayfaysa "active" sınıfı ekle
+    string Aktif(string controller) => Model.AktifSayfa == controller ? "active" : "";
+}
+
+<div class="yan-menu card">
+    <div class="yan-menu-kimlik">
+        <span class="ikon-kutu"><i class="bi bi-person-badge"></i></span>
+        <div class="lh-sm">
+            <div class="fw-semibold">@Model.AdSoyad</div>
+            <div class="small text-secondary">@Model.Unvan</div>
+            <div class="small text-secondary"><i class="bi bi-building me-1"></i>@Model.KlinikAd</div>
+        </div>
+    </div>
+
+    <nav class="nav yan-menu-linkler">
+        <a class="nav-link @Aktif("Home")" asp-area="Hekim" asp-controller="Home" asp-action="Index">
+            <i class="bi bi-speedometer2"></i> Panel
+        </a>
+        <a class="nav-link @Aktif("Randevu")" asp-area="Hekim" asp-controller="Randevu" asp-action="Index">
+            <i class="bi bi-calendar-check"></i> Randevular
+            @if (Model.Bekleyen > 0)
+            {
+                <span class="badge rounded-pill text-bg-warning ms-auto" title="Onay bekleyen">@Model.Bekleyen</span>
+            }
+        </a>
+            <a class="nav-link @Aktif("Hasta")" asp-area="Hekim" asp-controller="Hasta" asp-action="Index">
+            <i class="bi bi-heart-pulse"></i> Hastalarım
+        </a>
+        <a class="nav-link @Aktif("Takvim")" asp-area="Hekim" asp-controller="Takvim" asp-action="Index">
+            <i class="bi bi-calendar-week"></i> Takvimim
+        </a>
+    </nav>
+</div>

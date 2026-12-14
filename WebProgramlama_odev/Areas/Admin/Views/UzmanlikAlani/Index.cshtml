@@ -1,0 +1,41 @@
+﻿@model List<UzmanlikAlani>
+@{
+    ViewData["Title"] = "Uzmanlık Alanları";
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <h2 class="mb-0">Uzmanlık Alanları</h2>
+        <div class="text-secondary small">@Model.Count alan · hekimlere atanmış alan silinemez</div>
+    </div>
+</div>
+
+<form asp-action="Ekle" method="post" class="card p-3 mb-4">
+    <label for="yeniAd" class="form-label small">Yeni uzmanlık alanı</label>
+    <div class="d-flex gap-2">
+        <input name="ad" id="yeniAd" class="form-control" required minlength="2" maxlength="100" placeholder="Örn. Dermatoloji" />
+        <button type="submit" class="btn btn-primary text-nowrap"><i class="bi bi-plus-lg me-1"></i>Ekle</button>
+    </div>
+</form>
+
+<div class="card">
+    <ul class="list-group list-group-flush">
+        @foreach (var u in Model)
+        {
+            <li class="list-group-item">
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    @* Adı yerinde değiştir *@
+                    <form asp-action="Guncelle" asp-route-id="@u.Id" method="post" class="d-flex gap-2 flex-grow-1">
+                        <input name="ad" value="@u.Ad" class="form-control form-control-sm" required minlength="2" maxlength="100" aria-label="Uzmanlık adı" />
+                        <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap" title="Adı kaydet"><i class="bi bi-check-lg"></i></button>
+                    </form>
+                    <span class="badge text-bg-light border">@u.VeterinerUzmanliklari.Count hekim</span>
+                    <form asp-action="Sil" asp-route-id="@u.Id" method="post" onsubmit="return confirm('@u.Ad silinsin mi?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil"
+                                disabled="@(u.VeterinerUzmanliklari.Count > 0)"><i class="bi bi-trash"></i></button>
+                    </form>
+                </div>
+            </li>
+        }
+    </ul>
+</div>

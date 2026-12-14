@@ -1,0 +1,81 @@
+﻿@model KlinikFormVM
+@{
+    var yeni = Model.Id == 0;
+    ViewData["Title"] = yeni ? "Yeni klinik" : "Klinik düzenle";
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left"></i> Klinikler</a>
+        <h2 class="mb-0 mt-1">@ViewData["Title"]</h2>
+    </div>
+</div>
+
+<form asp-action="@(yeni ? "Ekle" : "Duzenle")" asp-route-id="@(yeni ? null : Model.Id)" method="post">
+    <div asp-validation-summary="All" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="Id" />
+
+    <div class="row g-4">
+        <div class="col-xl-6">
+            <div class="card p-3 h-100">
+                <h6 class="mb-3">Klinik bilgileri</h6>
+                <div class="mb-3">
+                    <label asp-for="Ad" class="form-label"></label>
+                    <input asp-for="Ad" class="form-control" placeholder="Pati Veteriner – Hendek" />
+                    <span asp-validation-for="Ad" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Adres" class="form-label"></label>
+                    <textarea asp-for="Adres" class="form-control" rows="2"></textarea>
+                    <span asp-validation-for="Adres" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Telefon" class="form-label"></label>
+                    <input asp-for="Telefon" class="form-control" placeholder="0264 555 00 00" />
+                    <span asp-validation-for="Telefon" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-6">
+            <div class="card p-3 h-100">
+                <h6 class="mb-1">Çalışma saatleri</h6>
+                <div class="small text-secondary mb-3">Kapalı günlerde ve bu saatlerin dışında randevu alınamaz.</div>
+                @for (var i = 0; i < Model.Gunler.Count; i++)
+                {
+                    <div class="row g-2 align-items-center mb-2 gun-satiri">
+                        <input type="hidden" asp-for="Gunler[i].Gun" />
+                        <div class="col-5">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input gun-acik" type="checkbox" asp-for="Gunler[i].Acik" />
+                                <label class="form-check-label" asp-for="Gunler[i].Acik">@WebProgramlama_odev.Services.KlinikService.GunAdi(Model.Gunler[i].Gun)</label>
+                            </div>
+                        </div>
+                        <div class="col-3"><input type="time" asp-for="Gunler[i].Acilis" class="form-control form-control-sm" /></div>
+                        <div class="col-1 text-center">–</div>
+                        <div class="col-3"><input type="time" asp-for="Gunler[i].Kapanis" class="form-control form-control-sm" /></div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-primary px-4">Kaydet</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Kapalı günün saat kutularını soluklaştır
+        document.querySelectorAll(".gun-satiri").forEach(satir => {
+            const kutu = satir.querySelector(".gun-acik");
+            const saatler = satir.querySelectorAll("input[type=time]");
+            const guncelle = () => saatler.forEach(s => s.readOnly = !kutu.checked);
+            kutu.addEventListener("change", guncelle);
+            guncelle();
+        });
+    </script>
+}

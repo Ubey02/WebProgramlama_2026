@@ -1,0 +1,42 @@
+﻿@model WebProgramlama_odev.ViewComponents.AdminMenuVM
+@{
+    string Aktif(string controller) => Model.AktifSayfa == controller ? "active" : "";
+}
+
+<div class="yan-menu card yan-menu-admin">
+    <div class="yan-menu-kimlik">
+        <span class="ikon-kutu"><i class="bi bi-gear"></i></span>
+        <div class="lh-sm">
+            <div class="fw-semibold">Yönetim</div>
+            <div class="small text-secondary">@User.Identity?.Name</div>
+        </div>
+    </div>
+
+    <nav class="nav yan-menu-linkler">
+        <a class="nav-link @Aktif("Home")" asp-area="Admin" asp-controller="Home" asp-action="Index">
+            <i class="bi bi-speedometer2"></i> Panel
+        </a>
+        <a class="nav-link @Aktif("Randevu")" asp-area="Admin" asp-controller="Randevu" asp-action="Index">
+            <i class="bi bi-calendar-check"></i> Randevular
+            @if (Model.Bekleyen > 0)
+            {
+                <span class="badge rounded-pill text-bg-warning ms-auto" title="Onay bekleyen">@Model.Bekleyen</span>
+            }
+        </a>
+        <a class="nav-link @Aktif("Veteriner")" asp-area="Admin" asp-controller="Veteriner" asp-action="Index">
+            <i class="bi bi-person-badge"></i> Hekimler
+        </a>
+        <a class="nav-link @Aktif("Klinik")" asp-area="Admin" asp-controller="Klinik" asp-action="Index">
+            <i class="bi bi-building"></i> Klinikler
+        </a>
+        <a class="nav-link @Aktif("Hizmet")" asp-area="Admin" asp-controller="Hizmet" asp-action="Index">
+            <i class="bi bi-clipboard2-pulse"></i> Hizmetler
+        </a>
+        <a class="nav-link @Aktif("UzmanlikAlani")" asp-area="Admin" asp-controller="UzmanlikAlani" asp-action="Index">
+            <i class="bi bi-award"></i> Uzmanlıklar
+        </a>
+        <a class="nav-link @Aktif("Uye")" asp-area="Admin" asp-controller="Uye" asp-action="Index">
+            <i class="bi bi-people"></i> Üyeler
+        </a>
+    </nav>
+</div>

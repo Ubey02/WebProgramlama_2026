@@ -1,0 +1,19 @@
+﻿@{
+    // İç içe layout: önce sitenin ana şablonu (üst menü, alt bilgi), onun içinde sol menü
+    Layout = "/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row g-4">
+    <aside class="col-lg-3">
+        @* View Component'i çağır: HekimMenuViewComponent → Default.cshtml *@
+        @await Component.InvokeAsync("HekimMenu")
+    </aside>
+    <section class="col-lg-9">
+        @RenderBody()
+    </section>
+</div>
+
+@* Sayfaların "Scripts" bölümünü ana şablona aktar. Bu olmazsa script içeren sayfalar hata verir. *@
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}

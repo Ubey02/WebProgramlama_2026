@@ -1,0 +1,129 @@
+﻿@model VeterinerFormVM
+@{
+    var yeni = Model.Id == 0;
+    ViewData["Title"] = yeni ? "Yeni hekim" : "Hekim düzenle";
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left"></i> Hekimler</a>
+        <h2 class="mb-0 mt-1">@ViewData["Title"]</h2>
+    </div>
+</div>
+
+<form asp-action="@(yeni ? "Ekle" : "Duzenle")" asp-route-id="@(yeni ? null : Model.Id)" method="post">
+    <div asp-validation-summary="All" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="Id" />
+
+    <div class="row g-4">
+        <div class="col-xl-6">
+            <div class="card p-3 h-100">
+                <h6 class="mb-3">Hesap ve kimlik</h6>
+                <div class="mb-3">
+                    <label asp-for="AdSoyad" class="form-label"></label>
+                    <input asp-for="AdSoyad" class="form-control" />
+                    <span asp-validation-for="AdSoyad" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+                @if (yeni)
+                {
+                    <div class="mb-3">
+                        <label asp-for="Sifre" class="form-label"></label>
+                        <input asp-for="Sifre" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="Sifre" class="text-danger small"></span>
+                        <div class="form-text">Hekim bu e-posta ve şifreyle giriş yapar.</div>
+                    </div>
+                }
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        <label asp-for="Unvan" class="form-label"></label>
+                        <input asp-for="Unvan" class="form-control" list="unvanlar" />
+                        <datalist id="unvanlar">
+                            <option value="Vet. Hekim"></option>
+                            <option value="Uzm. Vet. Hekim"></option>
+                            <option value="Doç. Dr."></option>
+                            <option value="Prof. Dr."></option>
+                        </datalist>
+                    </div>
+                    <div class="col-6">
+                        <label asp-for="KlinikId" class="form-label"></label>
+                        <select asp-for="KlinikId" class="form-select" id="klinikSec">
+                            <option value="0">Klinik seçin</option>
+                            @foreach (var k in Model.Klinikler)
+                            {
+                                <option value="@k.Id" selected="@(Model.KlinikId == k.Id)">@k.Ad</option>
+                            }
+                        </select>
+                        <span asp-validation-for="KlinikId" class="text-danger small"></span>
+                    </div>
+                </div>
+                @if (!yeni)
+                {
+                    <div class="form-text mb-3">Klinik değişirse hizmetler yeniden seçilmeli ve müsaitlik sıfırlanır. İleri tarihli randevusu olan hekim taşınamaz.</div>
+                }
+                <div>
+                    <label asp-for="Biyografi" class="form-label"></label>
+                    <textarea asp-for="Biyografi" class="form-control" rows="3"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-6">
+            <div class="card p-3 mb-4">
+                <h6 class="mb-2">Uzmanlık alanları</h6>
+                <div class="d-flex flex-wrap gap-3">
+                    @foreach (var u in Model.Uzmanliklar)
+                    {
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="UzmanlikIdleri" value="@u.Id" id="uz@(u.Id)"
+                                   checked="@Model.UzmanlikIdleri.Contains(u.Id)" />
+                            <label class="form-check-label" for="uz@(u.Id)">@u.Ad</label>
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="card p-3">
+                <h6 class="mb-1">Verdiği hizmetler</h6>
+                <div class="small text-secondary mb-2" id="hizmetBilgi">Yalnızca seçilen kliniğin hizmetleri listelenir.</div>
+                @foreach (var h in Model.Hizmetler)
+                {
+                    <div class="form-check hizmet-secenek" data-klinik="@h.KlinikId">
+                        <input class="form-check-input" type="checkbox" name="HizmetIdleri" value="@h.Id" id="hz@(h.Id)"
+                               checked="@Model.HizmetIdleri.Contains(h.Id)" />
+                        <label class="form-check-label" for="hz@(h.Id)">@h.Ad <span class="small text-secondary">· @h.SureDakika dk</span></label>
+                    </div>
+                }
+                <span asp-validation-for="HizmetIdleri" class="text-danger small"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-primary px-4">Kaydet</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Klinik değişince yalnızca o kliniğin hizmetlerini göster; diğerlerinin işaretini kaldır
+        const klinikSec = document.getElementById("klinikSec");
+        function hizmetleriSuz() {
+            const k = klinikSec.value;
+            document.querySelectorAll(".hizmet-secenek").forEach(d => {
+                const uygun = d.dataset.klinik === k;
+                d.hidden = !uygun;
+                if (!uygun) d.querySelector("input").checked = false;
+            });
+            document.getElementById("hizmetBilgi").textContent =
+                k === "0" ? "Önce klinik seçin." : "Yalnızca seçilen kliniğin hizmetleri listelenir.";
+        }
+        klinikSec.addEventListener("change", hizmetleriSuz);
+        hizmetleriSuz();
+    </script>
+}

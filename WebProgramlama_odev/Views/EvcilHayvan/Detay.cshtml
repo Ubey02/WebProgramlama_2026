@@ -1,0 +1,146 @@
+﻿@model AsiTakvimi
+@{
+    var h = Model.Hayvan;
+    ViewData["Title"] = h.Ad;
+
+    // Kim neyi yapabilir? (asıl kontrol serviste; burada yalnızca düğmeleri gizliyoruz)
+    var sahibiMi = h.SahipId == User.KullaniciId();
+    var asiGirebilir = User.VeterinerMi() || User.AdminMi();   // aşıyı yalnızca hekim/admin girer
+}
+
+<div class="sayfa-baslik">
+    <div>
+        @if (sahibiMi)
+        {
+            <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left"></i> Hayvanlarım</a>
+        }
+        else
+        {
+            <span class="small text-secondary"><i class="bi bi-person me-1"></i>Sahibi: @h.Sahip?.AdSoyad</span>
+        }
+        <h2 class="mb-0 mt-1">@GorunumYardimcisi.TurSimge(h.Tur) @h.Ad</h2>
+    </div>
+    @if (sahibiMi)
+    {
+    <div class="d-flex gap-2">
+        <a asp-controller="Randevu" asp-action="Olustur" asp-route-hayvanId="@h.Id" class="btn btn-primary"><i class="bi bi-calendar-plus me-1"></i>Randevu Al</a>
+        <a asp-action="Duzenle" asp-route-id="@h.Id" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i>Düzenle</a>
+        <a asp-action="Sil" asp-route-id="@h.Id" class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Sil</a>
+    </div>
+    }
+</div>
+
+<div class="row g-4">
+    @* --- Sol: hayvan bilgileri --- *@
+    <div class="col-lg-4">
+        <div class="card">
+            @if (h.FotografYolu is not null)
+            {
+                <img src="@h.FotografYolu" alt="@h.Ad" class="hayvan-foto" style="height: 240px;" />
+            }
+            else
+            {
+                <div class="hayvan-foto-yok" style="height: 240px;">@GorunumYardimcisi.TurSimge(h.Tur)</div>
+            }
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item d-flex justify-content-between"><span class="text-secondary">Tür</span><span>@h.Tur.GorunenAd()</span></li>
+                <li class="list-group-item d-flex justify-content-between"><span class="text-secondary">Irk</span><span>@(h.Irk ?? "—")</span></li>
+                <li class="list-group-item d-flex justify-content-between"><span class="text-secondary">Doğum tarihi</span><span>@h.DogumTarihi.ToString("dd.MM.yyyy")</span></li>
+                <li class="list-group-item d-flex justify-content-between"><span class="text-secondary">Yaş</span><span>@GorunumYardimcisi.Yas(h.DogumTarihi)</span></li>
+                <li class="list-group-item d-flex justify-content-between"><span class="text-secondary">Kilo</span><span>@h.Kilo.ToString("0.##") kg</span></li>
+            </ul>
+        </div>
+    </div>
+
+    @* --- Sağ: aşı takvimi --- *@
+    <div class="col-lg-8">
+        @if (Model.Geciken.Any())
+        {
+            <div class="alert alert-danger d-flex gap-2">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <div>
+                    <strong>Geciken aşı:</strong>
+                    @string.Join(", ", Model.Geciken.Select(a => $"{a.AsiAdi} ({a.SonrakiDozTarihi:dd.MM.yyyy})"))
+                </div>
+            </div>
+        }
+
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-calendar-event me-2"></i>Yaklaşan aşılar</div>
+            <div class="card-body">
+                @if (!Model.Yaklasan.Any())
+                {
+                    <span class="text-secondary">Planlanmış aşı yok.</span>
+                }
+                else
+                {
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var a in Model.Yaklasan)
+                        {
+                            var kalan = (a.SonrakiDozTarihi!.Value.Date - DateTime.Today).Days;
+                            <span class="@GorunumYardimcisi.AsiRenk(a.SonrakiDozTarihi)">
+                                @a.AsiAdi · @a.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy")
+                                (@(kalan == 0 ? "bugün" : $"{kalan} gün"))
+                            </span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-shield-check me-2"></i>Aşı geçmişi</span>
+                @if (asiGirebilir)
+                {
+                <a asp-controller="Asi" asp-action="Ekle" asp-route-hayvanId="@h.Id" class="btn btn-sm btn-primary">
+                    <i class="bi bi-plus-lg"></i> Aşı Ekle
+                </a>
+                }
+            </div>
+            @if (!Model.Gecmis.Any())
+            {
+                <div class="card-body text-secondary">Henüz aşı kaydı yok.@(asiGirebilir ? "" : " Aşı kayıtları muayene sırasında veteriner hekim tarafından girilir.")</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr><th>Aşı</th><th>Yapıldığı</th><th>Sonraki doz</th>@if (asiGirebilir) { <th class="text-end">İşlem</th> }</tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var a in Model.Gecmis)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@a.AsiAdi</div>
+                                        @if (a.Notlar is not null) { <div class="small text-secondary">@a.Notlar</div> }
+                                    </td>
+                                    <td>@a.YapildigiTarih.ToString("dd.MM.yyyy")</td>
+                                    <td>
+                                        @if (a.SonrakiDozTarihi is null) { <span class="text-secondary">—</span> }
+                                        else { <span class="@GorunumYardimcisi.AsiRenk(a.SonrakiDozTarihi)">@a.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy")</span> }
+                                    </td>
+                                    @if (asiGirebilir)
+                                    {
+                                    <td class="text-end text-nowrap">
+                                        <a asp-controller="Asi" asp-action="Duzenle" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        @* Silme POST ile yapılır (bağlantıyla silinemesin). confirm() tarayıcıda onay sorar. *@
+                                        <form asp-controller="Asi" asp-action="Sil" asp-route-id="@a.Id" method="post" class="d-inline"
+                                              onsubmit="return confirm('@a.AsiAdi kaydı silinsin mi?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

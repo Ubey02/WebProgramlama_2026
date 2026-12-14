@@ -1,0 +1,130 @@
+﻿@model List<WebProgramlama_odev.Models.Entities.Veteriner>
+@{
+    ViewData["Title"] = "Hekimlerimiz";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <h2 class="mb-0">Hekimlerimiz</h2>
+
+    @* Filtre değişince sayfa YENİLENMEZ: JavaScript fetch ile /api/hekimler'e sorar *@
+    <form id="filtreForm" class="d-flex gap-2">
+        <select name="klinikId" asp-items="ViewBag.Klinikler" class="form-select">
+            <option value="">Tüm klinikler</option>
+        </select>
+        <select name="uzmanlikId" asp-items="ViewBag.Uzmanliklar" class="form-select">
+            <option value="">Tüm uzmanlıklar</option>
+        </select>
+    </form>
+</div>
+
+<div id="bosMesaj" class="alert alert-info @(Model.Any() ? "d-none" : "")">Bu filtreye uygun hekim bulunamadı.</div>
+<div id="hataMesaj" class="alert alert-danger d-none"></div>
+
+@* İlk açılışta kartları yine sunucu çiziyor; sonrasında JavaScript bu kutunun içini değiştirir *@
+<div id="hekimKartlari" class="row g-4">
+    @foreach (var v in Model)
+    {
+        <div class="col-md-6">
+            <div class="card h-100 card-hover">
+                <div class="card-body">
+                    <h5 class="card-title mb-0">@v.Unvan @v.Kullanici?.AdSoyad</h5>
+                    <div class="text-muted small mb-2">@v.Klinik?.Ad</div>
+
+                    <div class="mb-2">
+                        @foreach (var u in v.Uzmanliklar)
+                        {
+                            <span class="rozet rozet-onayli me-1">@u.UzmanlikAlani?.Ad</span>
+                        }
+                    </div>
+
+                    <p class="card-text">@v.Biyografi</p>
+
+                    <div class="small">
+                        <strong>Hizmetler:</strong>
+                        @string.Join(", ", v.Hizmetler.Select(h => h.Hizmet?.Ad))
+                    </div>
+                    <div class="small text-muted mt-1">
+                        <strong>Çalışma günleri:</strong>
+                        @string.Join(", ", v.Musaitlikler
+                            .Select(m => m.Gun).Distinct()
+                            .OrderBy(g => g == DayOfWeek.Sunday ? 7 : (int)g)
+                            .Select(WebProgramlama_odev.Services.KlinikService.GunAdi))
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        const form = document.getElementById("filtreForm");
+        const kartlar = document.getElementById("hekimKartlari");
+        const bosMesaj = document.getElementById("bosMesaj");
+        const hataMesaj = document.getElementById("hataMesaj");
+
+        // Küçük yardımcı: etiket oluştur, sınıfını ve YAZISINI ver.
+        // textContent kullanıyoruz: gelen veri HTML olarak çalıştırılmaz (XSS koruması)
+        function olustur(etiket, sinif, yazi) {
+            const e = document.createElement(etiket);
+            if (sinif) e.className = sinif;
+            if (yazi) e.textContent = yazi;
+            return e;
+        }
+
+        // API'den gelen BİR hekimden, sunucunun çizdiği kartın aynısını üret
+        function kartCiz(h) {
+            const govde = olustur("div", "card-body");
+            govde.append(
+                olustur("h5", "card-title mb-0", `${h.unvan} ${h.adSoyad}`),
+                olustur("div", "text-muted small mb-2", h.klinik)
+            );
+
+            const rozetler = olustur("div", "mb-2");
+            h.uzmanliklar.forEach(u => rozetler.append(olustur("span", "rozet rozet-onayli me-1", u)));
+            govde.append(rozetler, olustur("p", "card-text", h.biyografi));
+
+            const hizmetler = olustur("div", "small");
+            hizmetler.append(olustur("strong", null, "Hizmetler:"), " " + h.hizmetler.join(", "));
+            const gunler = olustur("div", "small text-muted mt-1");
+            gunler.append(olustur("strong", null, "Çalışma günleri:"), " " + h.calismaGunleri.join(", "));
+            govde.append(hizmetler, gunler);
+
+            const kart = olustur("div", "card h-100 card-hover");
+            kart.append(govde);
+            const kolon = olustur("div", "col-md-6");
+            kolon.append(kart);
+            return kolon;
+        }
+
+        // Filtre değişince çalışır: API'ye sor, kartları yeniden çiz
+        async function hekimleriGetir() {
+            hataMesaj.classList.add("d-none");
+
+            // Seçili filtrelerden adres parçası üret: "klinikId=2&uzmanlikId=1" (boşlar atlanır)
+            const parametreler = new URLSearchParams();
+            new FormData(form).forEach((deger, ad) => { if (deger) parametreler.append(ad, deger); });
+
+            try {
+                // 1) İSTEK: arka planda API'ye git (sayfa yenilenmez)
+                const cevap = await fetch("/api/hekimler?" + parametreler);
+
+                // 2) DURUM KODU: 200 değilse hata say
+                if (!cevap.ok) throw new Error("Hekimler alınamadı (" + cevap.status + ")");
+
+                // 3) JSON'ı JavaScript dizisine çevir
+                const hekimler = await cevap.json();
+
+                // 4) Eski kartları kaldır, yenilerini koy
+                kartlar.replaceChildren(...hekimler.map(kartCiz));
+                bosMesaj.classList.toggle("d-none", hekimler.length > 0);
+            } catch (hata) {
+                hataMesaj.textContent = hata.message;
+                hataMesaj.classList.remove("d-none");
+            }
+        }
+
+        // Her iki seçim kutusu değişince hekimleriGetir çalışsın
+        form.querySelectorAll("select").forEach(s => s.addEventListener("change", hekimleriGetir));
+    </script>
+}

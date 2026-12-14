@@ -1,0 +1,35 @@
+@* "Reddet" penceresi (admin). Hangi randevu olduğu tıklanan düğmeden okunur. *@
+<div class="modal fade" id="redModal" tabindex="-1" aria-labelledby="redModalBaslik" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="post" asp-area="Admin" asp-controller="Randevu" asp-action="Reddet">
+            <div class="modal-header">
+                <h5 class="modal-title" id="redModalBaslik">Randevuyu reddet</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="id" id="redRandevuId" />
+                <input type="hidden" name="donusUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+
+                <p class="small text-secondary" id="redOzet"></p>
+                <label for="redNeden" class="form-label">Ret nedeni</label>
+                <textarea name="neden" id="redNeden" class="form-control" rows="3"
+                          required minlength="3" maxlength="500"
+                          placeholder="Örn. hekim o gün izinli"></textarea>
+                <div class="form-text">Hayvan sahibi bu nedeni "Randevularım" sayfasında görür.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="submit" class="btn btn-danger">Reddet</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.getElementById("redModal").addEventListener("show.bs.modal", function (e) {
+        const dugme = e.relatedTarget;
+        document.getElementById("redRandevuId").value = dugme.dataset.randevuId;
+        document.getElementById("redOzet").textContent = dugme.dataset.ozet;
+        document.getElementById("redNeden").value = "";
+    });
+</script>

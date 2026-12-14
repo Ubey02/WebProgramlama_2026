@@ -1,0 +1,232 @@
+﻿@model RandevuFormVM
+@{
+    ViewData["Title"] = "Randevu Al";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="sayfa-baslik">
+            <div>
+                <h2 class="mb-0">Randevu al</h2>
+                <div class="text-secondary small">Kliniği, hizmeti ve günü seçin; uygun saatler hekim bazında listelensin.</div>
+            </div>
+        </div>
+
+        <form id="randevuFormu" asp-action="Olustur" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <input type="hidden" asp-for="VeterinerId" />
+            <input type="hidden" asp-for="Saat" />
+
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6 col-lg-3">
+                            <label asp-for="EvcilHayvanId" class="form-label">Hayvan</label>
+                            <select asp-for="EvcilHayvanId" asp-items="Model.Hayvanlar" class="form-select">
+                                <option value="">Seçiniz</option>
+                            </select>
+                            <span asp-validation-for="EvcilHayvanId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 col-lg-3">
+                            <label asp-for="KlinikId" class="form-label">Klinik</label>
+                            <select asp-for="KlinikId" asp-items="Model.Klinikler" class="form-select">
+                                <option value="">Seçiniz</option>
+                            </select>
+                            <span asp-validation-for="KlinikId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <label asp-for="HizmetId" class="form-label">Hizmet</label>
+                            @* Seçenekleri elle yazıyoruz: her birine kliniğini (data-klinik) ekliyoruz.
+                               JavaScript, seçilen kliniğe ait olmayanları gizleyecek. *@
+                            <select asp-for="HizmetId" class="form-select">
+                                <option value="">Seçiniz</option>
+                                @foreach (var h in Model.HizmetListesi)
+                                {
+                                    <option value="@h.Id" data-klinik="@h.KlinikId" data-sure="@h.SureDakika">@h.Ad · @h.SureDakika dk · ₺@h.Ucret.ToString("N0")</option>
+                                }
+                            </select>
+                            <span asp-validation-for="HizmetId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 col-lg-2">
+                            <label asp-for="Tarih" class="form-label">Tarih</label>
+                            <input asp-for="Tarih" class="form-control"
+                                   min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                                   max="@DateTime.Today.AddDays(90).ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="Tarih" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><i class="bi bi-clock me-2"></i>Uygun saatler</div>
+                <div class="card-body" id="saatKutusu">
+                    <div class="text-secondary">Önce klinik, hizmet ve tarih seçin.</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-body p-4">
+                    <label asp-for="SahipNotu" class="form-label"></label>
+                    <textarea asp-for="SahipNotu" class="form-control" rows="2"
+                              placeholder="Örn. son iki gündür iştahsız"></textarea>
+                    <span asp-validation-for="SahipNotu" class="text-danger small"></span>
+
+                    <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
+                        <button type="submit" class="btn btn-primary px-4">Randevu Oluştur</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                        <span id="secimOzeti" class="ms-auto"></span>
+                    </div>
+                    <span asp-validation-for="Saat" class="text-danger small"></span>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const klinik = document.getElementById("KlinikId");
+            const hizmet = document.getElementById("HizmetId");
+            const tarih = document.getElementById("Tarih");
+            const kutu = document.getElementById("saatKutusu");
+            const vet = document.getElementById("VeterinerId");
+            const saat = document.getElementById("Saat");
+            const ozet = document.getElementById("secimOzeti");
+
+            // Form hatayla geri döndüyse, önceki seçimi hatırla
+            const oncekiVet = vet.value, oncekiSaat = saat.value;
+
+            // Yalnızca seçilen kliniğin hizmetlerini göster
+            function hizmetleriSuz() {
+                Array.from(hizmet.options).forEach(o => {
+                    if (!o.value) return;                      // "Seçiniz" hep görünsün
+                    const uygun = o.dataset.klinik === klinik.value;
+                    o.hidden = !uygun;
+                    o.disabled = !uygun;
+                });
+                const secili = hizmet.options[hizmet.selectedIndex];
+                if (secili && secili.disabled) hizmet.value = "";   // başka kliniğin hizmeti seçiliyse temizle
+                hizmet.disabled = !klinik.value;
+            }
+
+            // Kutuya mesaj yaz (textContent: gelen metni HTML olarak çalıştırmaz → güvenli)
+            function mesajGoster(sinif, metin) {
+                kutu.innerHTML = "";
+                const div = document.createElement("div");
+                div.className = sinif;
+                div.textContent = metin;
+                kutu.appendChild(div);
+            }
+
+            // "11:00" + 30 dk → "11:30"
+            function saatEkle(saatMetni, dakika) {
+                const [s, d] = saatMetni.split(":").map(Number);
+                const toplam = s * 60 + d + dakika;
+                return String(Math.floor(toplam / 60)).padStart(2, "0") + ":" + String(toplam % 60).padStart(2, "0");
+            }
+
+            function sec(btn, hekim, s) {
+                // Önceki seçimi ve kapsam renklerini temizle
+                kutu.querySelectorAll(".saat-btn.btn-primary, .saat-btn.saat-kapsam").forEach(x => {
+                    x.classList.remove("btn-primary", "saat-kapsam");
+                    if (!x.disabled) x.classList.add("btn-outline-primary");
+                });
+                btn.classList.replace("btn-outline-primary", "btn-primary");
+
+                // Seçilen hizmetin süresi → bitiş saati (saat düğmesi BAŞLANGIÇ saatidir)
+                const sure = Number(hizmet.options[hizmet.selectedIndex].dataset.sure || 0);
+                const bitis = saatEkle(s, sure);
+
+                // Aynı hekimin, randevu süresine giren diğer düğmelerini açık maviye boya
+                btn.parentElement.querySelectorAll(".saat-btn:not([disabled])").forEach(x => {
+                    if (x !== btn && x.textContent > s && x.textContent < bitis)
+                        x.classList.add("saat-kapsam");
+                });
+
+                vet.value = hekim.veterinerId;
+                saat.value = s;
+                ozet.className = "ms-auto text-success fw-semibold";
+                ozet.textContent = "✔ " + hekim.ad + " · " + s + "–" + bitis + " (" + sure + " dk)";
+            }
+
+            async function saatleriYukle() {
+                vet.value = ""; saat.value = ""; ozet.textContent = "";
+                if (!klinik.value || !hizmet.value || !tarih.value) {
+                    mesajGoster("text-secondary", "Önce klinik, hizmet ve tarih seçin.");
+                    return;
+                }
+                mesajGoster("text-secondary", "Uygun saatler aranıyor...");
+
+                try {
+                    // AJAX: sayfayı yenilemeden sunucudan JSON iste
+                    const yanit = await fetch(`/Randevu/UygunSaatler?hizmetId=${hizmet.value}&tarih=${tarih.value}`);
+                    const veri = await yanit.json();
+
+                    if (!yanit.ok) { mesajGoster("alert alert-warning mb-0", veri.mesaj); return; }
+
+                    kutu.innerHTML = "";
+                    if (veri.mesaj) {
+                        const bilgi = document.createElement("div");
+                        bilgi.className = "alert alert-info";
+                        bilgi.textContent = veri.mesaj;
+                        kutu.appendChild(bilgi);
+                    }
+
+                    veri.hekimler.forEach(hekim => {
+                        const grup = document.createElement("div");
+                        grup.className = "mb-3";
+
+                        const baslik = document.createElement("div");
+                        baslik.className = "fw-semibold mb-2";
+                        baslik.textContent = hekim.ad;
+                        grup.appendChild(baslik);
+
+                        const satir = document.createElement("div");
+                        satir.className = "d-flex flex-wrap gap-2";
+                        hekim.saatler.forEach(s => {
+                            const btn = document.createElement("button");
+                            btn.type = "button";
+                            btn.textContent = s.saat;
+
+                            if (s.dolu) {
+                                // Dolu saat: gri, üstü çizili, tıklanamaz
+                                btn.className = "btn btn-sm btn-light text-secondary text-decoration-line-through saat-btn";
+                                btn.disabled = true;
+                                btn.title = "Bu saat dolu";
+                            } else {
+                                btn.className = "btn btn-sm btn-outline-primary saat-btn";
+                                btn.addEventListener("click", () => sec(btn, hekim, s.saat));
+                                if (String(hekim.veterinerId) === oncekiVet && s.saat === oncekiSaat)
+                                    sec(btn, hekim, s.saat);
+                            }
+                            satir.appendChild(btn);
+                        });
+                        grup.appendChild(satir);
+                        kutu.appendChild(grup);
+                    });
+                } catch {
+                    mesajGoster("alert alert-danger mb-0", "Saatler yüklenemedi. Sayfayı yenileyip tekrar deneyin.");
+                }
+            }
+
+            klinik.addEventListener("change", () => { hizmetleriSuz(); saatleriYukle(); });
+            hizmet.addEventListener("change", saatleriYukle);
+            tarih.addEventListener("change", saatleriYukle);
+
+            // Saat seçilmeden gönderilmesin
+            document.getElementById("randevuFormu").addEventListener("submit", e => {
+                if (!vet.value || !saat.value) {
+                    e.preventDefault();
+                    ozet.className = "ms-auto text-danger";
+                    ozet.textContent = "Lütfen bir saat seçin.";
+                }
+            });
+
+            hizmetleriSuz();
+            saatleriYukle();   // sayfa açılınca bir kez yükle
+        })();
+    </script>
+}

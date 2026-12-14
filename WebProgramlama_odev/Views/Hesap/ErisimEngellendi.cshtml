@@ -1,0 +1,21 @@
+﻿@{
+    ViewData["Title"] = "Erişim Engellendi";
+    // YouTube'daki videonun kimliği (watch?v= sonrasındaki kısım)
+    const string videoId = "3xYXUeSmb-Y";
+}
+
+<div class="text-center mt-4">
+    <h1 class="display-1">🚫</h1>
+    <h2>Erişim Engellendi</h2>
+    <p class="text-muted">Bu sayfayı görüntülemek için yetkiniz bulunmuyor.</p>
+
+    @* ratio ratio-16x9: Bootstrap 5'in videoyu ekrana orantılı sığdıran sınıfı *@
+    <div class="ratio ratio-16x9 mx-auto my-4 shadow rounded overflow-hidden" style="max-width: 640px;">
+        <iframe src="https://www.youtube-nocookie.com/embed/@videoId?autoplay=1&mute=1&loop=1&playlist=@videoId&rel=0"
+                title="Erişim engellendi"
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowfullscreen></iframe>
+    </div>
+
+    <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Ana Sayfaya Dön</a>
+</div>

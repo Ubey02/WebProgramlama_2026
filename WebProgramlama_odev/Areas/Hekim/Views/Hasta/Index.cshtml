@@ -1,0 +1,88 @@
+﻿@model List<EvcilHayvan>
+@{
+    ViewData["Title"] = "Hastalarım";
+    var bugun = DateTime.Today;
+    var ben = User.KullaniciId();
+
+    // "Son randevu": BU hekimdeki son randevu (başka hekimin randevusu gösterilmez).
+    // Önce gerçekleşen/geçerli olanlar (iptal/ret değil); hiç yoksa iptal/ret olan en son randevu.
+    Randevu? SonRandevu(EvcilHayvan h)
+    {
+        var benimkiler = h.Randevular.Where(r => r.Veteriner?.KullaniciId == ben).ToList();
+        return benimkiler.Where(r => r.Durum is not (RandevuDurumu.IptalEdildi or RandevuDurumu.Reddedildi))
+                         .OrderByDescending(r => r.BaslangicZamani).FirstOrDefault()
+            ?? benimkiler.OrderByDescending(r => r.OlusturmaTarihi).FirstOrDefault();
+    }
+
+    // Hastalar: en son randevusu olan üstte (randevusu kalmayanlar en altta, ada göre)
+    var hastalar = Model.OrderByDescending(h => SonRandevu(h)?.BaslangicZamani ?? DateTime.MinValue)
+                        .ThenBy(h => h.Ad).ToList();
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <h2 class="mb-0">Hastalarım</h2>
+        <div class="text-secondary small">@Model.Count hasta</div>
+    </div>
+    <form method="get" class="d-flex gap-2">
+        <input type="search" name="ara" value="@ViewBag.Ara" class="form-control" placeholder="Hayvan veya sahip adı" />
+        <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search"></i></button>
+    </form>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card p-4 text-secondary">
+        @(string.IsNullOrWhiteSpace((string?)ViewBag.Ara) ? "Henüz randevusu olan hastanız yok." : "Aramaya uygun hasta bulunamadı.")
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr><th>Hasta</th><th>Sahibi</th><th>Son randevu</th><th>Aşı durumu</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var h in hastalar)
+                    {
+                        var son = SonRandevu(h);
+                        var geciken = h.AsiKayitlari.Any(a => a.SonrakiDozTarihi < bugun);
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@GorunumYardimcisi.TurSimge(h.Tur) @h.Ad</div>
+                                <div class="small text-secondary">@h.Tur.GorunenAd() · @GorunumYardimcisi.Yas(h.DogumTarihi)</div>
+                            </td>
+                            <td>@h.Sahip?.AdSoyad</td>
+                            <td class="small">
+                                @if (son is null) { <span>—</span> }
+                                else
+                                {
+                                    <div>@son.BaslangicZamani.ToString("dd.MM.yyyy")</div>
+                                    @if (son.Durum is RandevuDurumu.IptalEdildi or RandevuDurumu.Reddedildi)
+                                    {
+                                        <span class="@GorunumYardimcisi.DurumRenk(son.Durum)">@son.Durum.GorunenAd()</span>
+                                    }
+                                }
+                            </td>
+                            <td>
+                                @if (geciken)
+                                {
+                                    <span class="rozet rozet-red">Geciken aşı</span>
+                                }
+                                else
+                                {
+                                    <span class="rozet rozet-tamam">Güncel</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Detay" asp-route-id="@h.Id" class="btn btn-sm btn-primary">Kartı aç</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

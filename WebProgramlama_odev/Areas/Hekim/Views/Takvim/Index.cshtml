@@ -1,0 +1,75 @@
+@model List<Randevu>
+@{
+    ViewData["Title"] = "Takvimim";
+    var pazartesi = (DateTime)ViewBag.Pazartesi;
+    var musaitlikler = (List<VeterinerMusaitlik>)ViewBag.Musaitlikler;
+    var bugun = DateTime.Today;
+    var simdi = DateTime.Now;
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <h2 class="mb-0">Takvimim</h2>
+        <div class="text-secondary small">
+            @pazartesi.ToString("dd MMMM") – @pazartesi.AddDays(5).ToString("dd MMMM yyyy") · @Model.Count randevu
+        </div>
+    </div>
+    <div class="btn-group">
+        <a asp-action="Index" asp-route-tarih="@pazartesi.AddDays(-7).ToString("yyyy-MM-dd")" class="btn btn-outline-primary">
+            <i class="bi bi-chevron-left"></i> Önceki
+        </a>
+        <a asp-action="Index" class="btn btn-outline-primary">Bu hafta</a>
+        <a asp-action="Index" asp-route-tarih="@pazartesi.AddDays(7).ToString("yyyy-MM-dd")" class="btn btn-outline-primary">
+            Sonraki <i class="bi bi-chevron-right"></i>
+        </a>
+    </div>
+</div>
+
+<div class="row g-3">
+    @for (var i = 0; i < 6; i++)
+    {
+        var gun = pazartesi.AddDays(i);
+        var calisma = musaitlikler.Where(m => m.Gun == gun.DayOfWeek).OrderBy(m => m.Baslangic).ToList();
+        var gununRandevulari = Model.Where(r => r.BaslangicZamani.Date == gun).ToList();
+
+        <div class="col-md-6 col-xl-4 col-xxl-2">
+            <div class="card h-100 @(gun == bugun ? "border-primary border-2" : "")">
+                <div class="card-header @(gun == bugun ? "text-bg-primary" : "")">
+                    <div class="fw-semibold">@gun.ToString("dddd")</div>
+                    <div class="small">@gun.ToString("dd.MM.yyyy")</div>
+                </div>
+                <div class="card-body p-2">
+                    <div class="small text-secondary mb-2">
+                        @if (calisma.Any())
+                        {
+                            <i class="bi bi-clock me-1"></i>@string.Join(", ", calisma.Select(m => $"{m.Baslangic:hh\\:mm}–{m.Bitis:hh\\:mm}"))
+                        }
+                        else
+                        {
+                            <span>Çalışmıyor</span>
+                        }
+                    </div>
+
+                    @if (!gununRandevulari.Any() && calisma.Any())
+                    {
+                        <div class="small text-secondary fst-italic">Randevu yok</div>
+                    }
+
+                    @foreach (var r in gununRandevulari)
+                    {
+                        // Tıklanınca: muayene zamanı geldiyse muayene, değilse hasta kartı
+                        var muayene = r.Durum == RandevuDurumu.Onaylandi && r.BaslangicZamani <= simdi
+                                      || r.Durum == RandevuDurumu.Tamamlandi;
+                        <a class="d-block border rounded p-2 mb-2 text-decoration-none text-body takvim-kutu"
+                           href="@(muayene ? Url.Action("Muayene", "Randevu", new { id = r.Id }) : Url.Action("Detay", "Hasta", new { id = r.EvcilHayvanId }))">
+                            <div class="fw-semibold small">@r.BaslangicZamani.ToString("HH:mm")–@r.BitisZamani.ToString("HH:mm")</div>
+                            <div class="small">@GorunumYardimcisi.TurSimge(r.EvcilHayvan!.Tur) @r.EvcilHayvan.Ad</div>
+                            <div class="small text-secondary">@r.Hizmet?.Ad</div>
+                            <span class="@GorunumYardimcisi.DurumRenk(r.Durum) mt-1 d-inline-block">@r.Durum.GorunenAd()</span>
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

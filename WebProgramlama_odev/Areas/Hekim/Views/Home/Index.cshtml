@@ -1,0 +1,152 @@
+﻿@model HekimPanelVM
+@{
+    ViewData["Title"] = "Hekim Paneli";
+    var s = Model.Sayaclar;
+    var simdi = DateTime.Now;
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <h2 class="mb-0">Merhaba, @Model.Hekim.Kullanici?.AdSoyad</h2>
+        <div class="text-secondary small">@DateTime.Today.ToString("dd MMMM yyyy, dddd")</div>
+    </div>
+    <a asp-controller="Randevu" asp-action="Index" class="btn btn-outline-primary">
+        <i class="bi bi-list-ul me-1"></i>Tüm randevular
+    </a>
+</div>
+
+@* --- Sayaçlar --- *@
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="card p-3 h-100">
+            <div class="small text-secondary"><i class="bi bi-sun me-1"></i>Bugün</div>
+            <div class="fs-3 fw-semibold">@s.Bugun</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="card p-3 h-100">
+            <div class="small text-secondary"><i class="bi bi-hourglass-split me-1"></i>Onay bekleyen</div>
+            <div class="fs-3 fw-semibold">@s.Bekleyen</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="card p-3 h-100">
+            <div class="small text-secondary"><i class="bi bi-calendar-range me-1"></i>Önümüzdeki 7 gün</div>
+            <div class="fs-3 fw-semibold">@s.Yaklasan7Gun</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="card p-3 h-100">
+            <div class="small text-secondary"><i class="bi bi-check2-circle me-1"></i>Tamamlanan muayene</div>
+            <div class="fs-3 fw-semibold">@s.Tamamlanan</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    @* --- Sol: onay bekleyenler --- *@
+    <div class="col-xl-7">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-hourglass-split me-2"></i>Onay bekleyenler</span>
+                @if (s.Bekleyen > Model.Bekleyenler.Count)
+                {
+                    <a asp-controller="Randevu" asp-action="Index" asp-route-durum="@((int)RandevuDurumu.Bekliyor)" class="small">Tümü (@s.Bekleyen)</a>
+                }
+            </div>
+            @if (!Model.Bekleyenler.Any())
+            {
+                <div class="card-body text-secondary">Onay bekleyen randevu yok.</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var r in Model.Bekleyenler)
+                    {
+                        var ozet = $"{r.EvcilHayvan?.Ad} · {r.Hizmet?.Ad} · {r.BaslangicZamani:dd.MM.yyyy HH:mm}";
+                        <li class="list-group-item">
+                            <div class="d-flex flex-wrap justify-content-between gap-2">
+                                <div>
+                                    <div class="fw-semibold">@r.BaslangicZamani.ToString("dd.MM.yyyy · HH:mm")</div>
+                                    <div class="small">
+                                        @GorunumYardimcisi.TurSimge(r.EvcilHayvan!.Tur) @r.EvcilHayvan.Ad · @r.Hizmet?.Ad (@r.SureDakika dk)
+                                    </div>
+                                    <div class="small text-secondary">Sahibi: @r.EvcilHayvan.Sahip?.AdSoyad</div>
+                                    @if (r.SahipNotu is not null)
+                                    {
+                                        <div class="small fst-italic text-secondary">"@r.SahipNotu"</div>
+                                    }
+                                </div>
+                                <div class="d-flex align-items-start gap-2">
+                                    <form method="post" asp-controller="Randevu" asp-action="Onayla" asp-route-id="@r.Id">
+                                        <input type="hidden" name="donusUrl" value="@Context.Request.Path" />
+                                        <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check-lg"></i> Onayla</button>
+                                    </form>
+                                    <button type="button" class="btn btn-sm btn-outline-danger"
+                                            data-bs-toggle="modal" data-bs-target="#redModal"
+                                            data-randevu-id="@r.Id" data-ozet="@ozet">
+                                        <i class="bi bi-x-lg"></i> Reddet
+                                    </button>
+                                </div>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    @* --- Sağ: bugün ve yaklaşanlar --- *@
+    <div class="col-xl-5">
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-sun me-2"></i>Bugünün programı</div>
+            @if (!Model.BugunProgrami.Any())
+            {
+                <div class="card-body text-secondary">Bugün randevunuz yok.</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var r in Model.BugunProgrami)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="fw-semibold">@r.BaslangicZamani.ToString("HH:mm")</span>
+                                · @r.EvcilHayvan?.Ad <span class="small text-secondary">· @r.Hizmet?.Ad</span>
+                            </div>
+                            <span class="d-flex align-items-center gap-2">
+                                <span class="@GorunumYardimcisi.DurumRenk(r.Durum)">@r.Durum.GorunenAd()</span>
+                                @if (r.Durum == RandevuDurumu.Onaylandi && r.BaslangicZamani <= simdi)
+                                {
+                                    <a asp-controller="Randevu" asp-action="Muayene" asp-route-id="@r.Id" class="btn btn-sm btn-primary">Muayene et</a>
+                                }
+                            </span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <div class="card">
+            <div class="card-header"><i class="bi bi-calendar-check me-2"></i>Yaklaşan onaylı randevular</div>
+            @if (!Model.Yaklasanlar.Any())
+            {
+                <div class="card-body text-secondary">Yaklaşan onaylı randevu yok.</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var r in Model.Yaklasanlar)
+                    {
+                        <li class="list-group-item">
+                            <span class="fw-semibold">@r.BaslangicZamani.ToString("dd.MM ddd HH:mm")</span>
+                            · @r.EvcilHayvan?.Ad <span class="small text-secondary">· @r.Hizmet?.Ad</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>
+
+<partial name="_RedModal" />

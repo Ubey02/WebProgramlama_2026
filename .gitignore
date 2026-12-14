@@ -1,0 +1,35 @@
+# Derleme çıktıları (her derlemede yeniden oluşur)
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+*.dll
+*.exe
+*.pdb
+
+# Visual Studio'nun kişisel ayarları ve geçici dosyaları
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.Backup.tmp
+*.tmp
+
+# Kullanıcıların yüklediği fotoğraflar (çalışırken oluşan veri, kodun parçası değil)
+**/wwwroot/uploads/
+
+# Gizli bilgiler: anahtarlar User Secrets'ta durur, depoya ASLA girmez
+secrets.json
+*.pfx
+.env
+appsettings.*.local.json
+
+# İşletim sistemi dosyaları
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Log ve test çıktıları
+*.log
+TestResults/

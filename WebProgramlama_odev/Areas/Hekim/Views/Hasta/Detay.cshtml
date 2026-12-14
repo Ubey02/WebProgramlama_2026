@@ -1,0 +1,22 @@
+@model AsiTakvimi
+@{
+    var gecmis = (List<Randevu>)ViewBag.Gecmis;
+    ViewData["Title"] = $"{Model.Hayvan.Ad} - Hasta kartı";
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left"></i> Hastalarım</a>
+        <h2 class="mb-0 mt-1">@GorunumYardimcisi.TurSimge(Model.Hayvan.Tur) @Model.Hayvan.Ad</h2>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-4">
+        <partial name="_HastaOzet" model="Model" />
+    </div>
+    <div class="col-xl-8">
+        <h5 class="mb-3"><i class="bi bi-clock-history me-2"></i>Randevu ve muayene geçmişi</h5>
+        <partial name="_MuayeneGecmisi" model="gecmis" />
+    </div>
+</div>

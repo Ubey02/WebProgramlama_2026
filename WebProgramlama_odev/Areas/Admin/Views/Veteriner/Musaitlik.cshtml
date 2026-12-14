@@ -1,0 +1,71 @@
+﻿@model MusaitlikFormVM
+@{
+    ViewData["Title"] = "Müsaitlik";
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left"></i> Hekimler</a>
+        <h2 class="mb-0 mt-1">@Model.HekimAd · müsaitlik</h2>
+        <div class="text-secondary small">@Model.KlinikAd · randevu saatleri bu aralıklardan üretilir</div>
+    </div>
+</div>
+
+<div class="card p-3" style="max-width: 640px;">
+    <form asp-action="Musaitlik" asp-route-id="@Model.VeterinerId" method="post">
+        <div asp-validation-summary="All" class="alert alert-danger"></div>
+
+        <div class="small text-secondary mb-3">
+            Alt satır isteğe bağlı ikinci aralıktır (ör. öğle arasından sonra 13:00–17:00). Kullanmayacaksanız boş bırakın.
+        </div>
+
+        @if (!Model.Gunler.Any())
+        {
+            <div class="text-secondary">Kliniğin çalışma saati tanımlı değil. Önce klinik saatlerini girin.</div>
+        }
+        @for (var i = 0; i < Model.Gunler.Count; i++)
+        {
+            <div class="row g-2 align-items-center mb-2 gun-satiri">
+                <input type="hidden" asp-for="Gunler[i].Gun" />
+                <input type="hidden" asp-for="Gunler[i].KlinikSaati" />
+                <div class="col-4">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input gun-acik" type="checkbox" asp-for="Gunler[i].Calisiyor" />
+                        <label class="form-check-label" asp-for="Gunler[i].Calisiyor">@WebProgramlama_odev.Services.KlinikService.GunAdi(Model.Gunler[i].Gun)</label>
+                    </div>
+                    <div class="small text-secondary">Klinik: @Model.Gunler[i].KlinikSaati</div>
+                </div>
+                <div class="col-8">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <input type="time" asp-for="Gunler[i].Baslangic" class="form-control form-control-sm" aria-label="Başlangıç" />
+                        <span>–</span>
+                        <input type="time" asp-for="Gunler[i].Bitis" class="form-control form-control-sm" aria-label="Bitiş" />
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <input type="time" asp-for="Gunler[i].Baslangic2" class="form-control form-control-sm" aria-label="İkinci aralık başlangıç" />
+                        <span>–</span>
+                        <input type="time" asp-for="Gunler[i].Bitis2" class="form-control form-control-sm" aria-label="İkinci aralık bitiş" />
+                    </div>
+                </div>
+            </div>
+            <hr class="my-2" />
+        }
+
+        <div class="d-flex gap-2 mt-3">
+            <button type="submit" class="btn btn-primary px-4">Kaydet</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll(".gun-satiri").forEach(satir => {
+            const kutu = satir.querySelector(".gun-acik");
+            const saatler = satir.querySelectorAll("input[type=time]");
+            const guncelle = () => saatler.forEach(s => s.readOnly = !kutu.checked);
+            kutu.addEventListener("change", guncelle);
+            guncelle();
+        });
+    </script>
+}

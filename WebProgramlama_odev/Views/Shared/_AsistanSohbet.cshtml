@@ -1,0 +1,125 @@
+﻿@* Site içi yapay zekâ sohbeti: sağ altta düğme + açılır pencere.
+   _Layout yalnızca ÜYELERE ekler. Sorular fetch ile POST /api/asistan'a gider. *@
+
+<button id="asistanDugme" type="button" class="asistan-dugme" aria-label="Yapay zekâ asistanını aç">
+    <i class="bi bi-robot"></i>
+</button>
+
+<section id="asistanPencere" class="asistan-pencere card shadow" hidden aria-label="Yapay zekâ asistanı">
+    <div class="asistan-baslik">
+        <strong><i class="bi bi-robot me-2"></i>Yapay zekâ asistanı</strong>
+        <div>
+            <button id="asistanTemizle" type="button" class="btn btn-sm btn-link" title="Sohbeti temizle"><i class="bi bi-trash"></i></button>
+            <button id="asistanKapat" type="button" class="btn btn-sm btn-link" title="Kapat"><i class="bi bi-x-lg"></i></button>
+        </div>
+    </div>
+
+    <div id="asistanMesajlar" class="asistan-mesajlar" aria-live="polite"></div>
+
+    <div id="asistanOneriler" class="asistan-oneriler">
+        <button type="button" class="btn btn-sm btn-outline-secondary">Pamuk'un bir sonraki aşısı ne zaman?</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary">Hangi hayvanlarım kayıtlı?</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary">Yarın genel muayene için boş saat var mı?</button>
+    </div>
+
+    <form id="asistanForm" class="asistan-form" autocomplete="off">
+        <input id="asistanGirdi" class="form-control" maxlength="2000" placeholder="Sorunuzu yazın..." aria-label="Soru" />
+        <button class="btn btn-primary" type="submit" aria-label="Gönder"><i class="bi bi-send"></i></button>
+    </form>
+</section>
+
+<script>
+    (() => {
+        const ANAHTAR = "asistanSohbet";            // sohbet geçmişi sekme kapanana kadar sessionStorage'da
+        const dugme = document.getElementById("asistanDugme");
+        const pencere = document.getElementById("asistanPencere");
+        const mesajlar = document.getElementById("asistanMesajlar");
+        const oneriler = document.getElementById("asistanOneriler");
+        const form = document.getElementById("asistanForm");
+        const girdi = document.getElementById("asistanGirdi");
+
+        // Geçmiş: [{ rol: "kullanici" | "asistan", metin: "..." }]
+        let gecmis = JSON.parse(sessionStorage.getItem(ANAHTAR) || "[]");
+        const kaydet = () => sessionStorage.setItem(ANAHTAR, JSON.stringify(gecmis));
+
+        // Gemini bazen Markdown işaretleri koyuyor: **kalın** → kalın, "- madde" → "• madde", "### başlık" → başlık
+        const sadelestir = t => t
+            .replace(/\*\*(.+?)\*\*/g, "$1")
+            .replace(/^\s*#{1,6}\s+/gm, "")
+            .replace(/^\s*[*-]\s+/gm, "• ");
+
+        // Balon ekle. textContent: gelen metin HTML olarak ÇALIŞMAZ (XSS koruması)
+        function balon(sinif, metin) {
+            const b = document.createElement("div");
+            b.className = "asistan-balon " + sinif;
+            b.textContent = metin;
+            mesajlar.append(b);
+            mesajlar.scrollTop = mesajlar.scrollHeight;     // en alta kaydır
+            return b;
+        }
+
+        function ciz() {
+            mesajlar.replaceChildren();
+            balon("onun", "Merhaba! Hayvanlarınızın aşıları, hizmetler, boş saatler ve randevular hakkında sorabilirsiniz. Evcil hayvan bakımıyla ilgili genel sorularınızı da yanıtlarım.");
+            gecmis.forEach(m => balon(m.rol === "kullanici" ? "benim" : "onun", m.metin));
+            oneriler.hidden = gecmis.length > 0;            // öneriler sadece boş sohbette
+        }
+
+        async function gonder(soru) {
+            soru = soru.trim();
+            if (!soru) return;
+
+            gecmis.push({ rol: "kullanici", metin: soru });
+            ciz();
+            girdi.value = "";
+            girdi.disabled = true;
+            const yaziyor = balon("onun yaziyor", "Yazıyor…");
+
+            try {
+                // Son 20 mesaj; her mesaj API sınırı olan 2000 karakteri aşmasın
+                const gonderilecek = gecmis.slice(-20).map(m => ({ rol: m.rol, metin: m.metin.slice(0, 2000) }));
+
+                const cevap = await fetch("/api/asistan", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ mesajlar: gonderilecek })
+                });
+
+                if (cevap.status === 401) throw new Error("Oturumunuz kapanmış. Lütfen tekrar giriş yapın.");
+                const veri = await cevap.json().catch(() => ({}));
+                if (!cevap.ok) throw new Error(veri.hata ?? "Asistan şu an cevap veremiyor.");
+
+                gecmis.push({ rol: "asistan", metin: sadelestir(veri.cevap) });
+                kaydet();
+                ciz();
+            } catch (hata) {
+                // Cevaplanamayan soruyu geçmişten çıkar, kutuya geri koy: kullanıcı tekrar gönderebilsin
+                gecmis.pop();
+                kaydet();
+                ciz();
+                balon("onun hata", hata.message);
+                girdi.value = soru;
+            } finally {
+                yaziyor.remove();
+                girdi.disabled = false;
+                girdi.focus();
+            }
+        }
+
+        function ac() { pencere.hidden = false; dugme.hidden = true; ciz(); girdi.focus(); }
+        function kapat() { pencere.hidden = true; dugme.hidden = false; }
+
+        dugme.addEventListener("click", ac);
+        document.getElementById("asistanKapat").addEventListener("click", kapat);
+        document.addEventListener("keydown", e => { if (e.key === "Escape" && !pencere.hidden) kapat(); });
+
+        document.getElementById("asistanTemizle").addEventListener("click", () => {
+            gecmis = [];
+            kaydet();
+            ciz();
+        });
+
+        form.addEventListener("submit", e => { e.preventDefault(); gonder(girdi.value); });
+        oneriler.querySelectorAll("button").forEach(b => b.addEventListener("click", () => gonder(b.textContent)));
+    })();
+</script>

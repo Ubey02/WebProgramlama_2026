@@ -1,0 +1,23 @@
+﻿@model EvcilHayvan
+@{
+    ViewData["Title"] = $"{Model.Ad} - Sil";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card border-danger mt-4">
+            <div class="card-body p-4 text-center">
+                <div class="display-5 text-danger mb-2"><i class="bi bi-exclamation-octagon"></i></div>
+                <h4>@Model.Ad silinsin mi?</h4>
+                <p class="text-secondary">
+                    Bu işlem geri alınamaz. Hayvana ait <strong>@Model.AsiKayitlari.Count aşı kaydı</strong> da silinecek.
+                    Randevu geçmişi olan hayvanlar silinemez.
+                </p>
+                <form asp-action="Sil" asp-route-id="@Model.Id" method="post" class="d-flex gap-2 justify-content-center">
+                    <button type="submit" class="btn btn-danger px-4">Evet, sil</button>
+                    <a asp-action="Detay" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

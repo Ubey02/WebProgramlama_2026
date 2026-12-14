@@ -1,0 +1,123 @@
+﻿@model List<Randevu>
+@{
+    ViewData["Title"] = "Randevular";
+    var seciliDurum = (RandevuDurumu?)ViewBag.Durum;
+    var zaman = (string)ViewBag.Zaman;
+    var simdi = DateTime.Now;
+    var buSayfa = Context.Request.Path + Context.Request.QueryString;
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <h2 class="mb-0">Randevular</h2>
+        <div class="text-secondary small">Tüm klinikler · @Model.Count kayıt</div>
+    </div>
+</div>
+
+<form method="get" class="card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-6 col-xl-3">
+            <label class="form-label small" for="klinikId">Klinik</label>
+            <select name="klinikId" id="klinikId" class="form-select" asp-items="ViewBag.Klinikler" onchange="this.form.veterinerId.value=''; this.form.submit()">
+                <option value="">Tüm klinikler</option>
+            </select>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <label class="form-label small" for="veterinerId">Hekim</label>
+            <select name="veterinerId" id="veterinerId" class="form-select" asp-items="ViewBag.Hekimler" onchange="this.form.submit()">
+                <option value="">Tüm hekimler</option>
+            </select>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <label class="form-label small" for="durum">Durum</label>
+            <select name="durum" id="durum" class="form-select" onchange="this.form.submit()">
+                <option value="">Tüm durumlar</option>
+                @foreach (var d in Enum.GetValues<RandevuDurumu>())
+                {
+                    <option value="@((int)d)" selected="@(seciliDurum == d)">@d.GorunenAd()</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <label class="form-label small" for="zaman">Zaman</label>
+            <select name="zaman" id="zaman" class="form-select" onchange="this.form.submit()">
+                <option value="gelecek" selected="@(zaman == "gelecek")">Bugün ve sonrası</option>
+                <option value="gecmis" selected="@(zaman == "gecmis")">Geçmiş</option>
+                <option value="tumu" selected="@(zaman == "tumu")">Tümü</option>
+            </select>
+        </div>
+    </div>
+</form>
+
+@if (!Model.Any())
+{
+    <div class="card p-4 text-secondary">Bu filtreye uygun randevu yok.</div>
+}
+else
+{
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr><th>Tarih</th><th>Hasta / Sahibi</th><th>Hizmet / Hekim</th><th>Durum</th><th class="text-end">İşlem</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model)
+                    {
+                        var gelecekte = r.BaslangicZamani > simdi;
+                        var ozet = $"{r.EvcilHayvan?.Ad} · {r.Hizmet?.Ad} · {r.BaslangicZamani:dd.MM.yyyy HH:mm}";
+                        <tr>
+                            <td class="text-nowrap">
+                                <div class="fw-semibold">@r.BaslangicZamani.ToString("dd.MM.yyyy")</div>
+                                <div class="small text-secondary">@r.BaslangicZamani.ToString("HH:mm")–@r.BitisZamani.ToString("HH:mm")</div>
+                            </td>
+                            <td>
+                                <div>@GorunumYardimcisi.TurSimge(r.EvcilHayvan!.Tur) @r.EvcilHayvan.Ad</div>
+                                <div class="small text-secondary">@r.EvcilHayvan.Sahip?.AdSoyad</div>
+                            </td>
+                            <td>
+                                <div>@r.Hizmet?.Ad <span class="small text-secondary">· ₺@r.Ucret.ToString("N0")</span></div>
+                                <div class="small text-secondary">@r.Veteriner?.Kullanici?.AdSoyad · @r.Hizmet?.Klinik?.Ad</div>
+                            </td>
+                            <td>
+                                <span class="@GorunumYardimcisi.DurumRenk(r.Durum)">@r.Durum.GorunenAd()</span>
+                                @if (r.Durum == RandevuDurumu.Reddedildi && r.RedNedeni is not null)
+                                {
+                                    <div class="small text-danger mt-1">@r.RedNedeni</div>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                @if (r.Durum == RandevuDurumu.Bekliyor && gelecekte)
+                                {
+                                    <form method="post" asp-action="Onayla" asp-route-id="@r.Id" class="d-inline">
+                                        <input type="hidden" name="donusUrl" value="@buSayfa" />
+                                        <button type="submit" class="btn btn-sm btn-success" title="Onayla"><i class="bi bi-check-lg"></i></button>
+                                    </form>
+                                }
+                                @* Reddet yalnızca onay bekleyende; onaylanmış randevu için yalnızca İptal *@
+                                @if (r.Durum == RandevuDurumu.Bekliyor && gelecekte)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-danger" title="Reddet"
+                                            data-bs-toggle="modal" data-bs-target="#redModal"
+                                            data-randevu-id="@r.Id" data-ozet="@ozet">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
+                                }
+                                @if (r.Durum is RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi && gelecekte)
+                                {
+                                    <form method="post" asp-action="Iptal" asp-route-id="@r.Id" class="d-inline"
+                                          onsubmit="return confirm('Randevu iptal edilsin mi?');">
+                                        <input type="hidden" name="donusUrl" value="@buSayfa" />
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="İptal et"><i class="bi bi-slash-circle"></i></button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<partial name="_RedModal" />

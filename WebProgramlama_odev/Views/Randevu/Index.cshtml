@@ -1,0 +1,128 @@
+﻿@model List<Randevu>
+@{
+    ViewData["Title"] = "Randevularım";
+    var simdi = DateTime.Now;
+    bool aktif(Randevu r) => r.Durum is RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi;
+
+    var yaklasan = Model.Where(r => aktif(r) && r.BaslangicZamani > simdi)
+                        .OrderBy(r => r.BaslangicZamani).ToList();
+    // Saati gelmemiş ama iptal edilmiş / reddedilmiş randevular "geçmiş" değildir; ayrı gösterilir
+    var vazgecilen = Model.Where(r => !aktif(r) && r.BaslangicZamani > simdi)
+                          .OrderByDescending(r => r.OlusturmaTarihi).ToList();   // en son alınan üstte
+    var gecmis = Model.Where(r => r.BaslangicZamani <= simdi)
+                      .OrderByDescending(r => r.BaslangicZamani).ToList();      // en yeni geçmiş üstte
+
+    var bolumler = new[]
+    {
+        (Baslik: "İptal edilen / reddedilen", Liste: vazgecilen, Bos: (string?)null),
+        (Baslik: "Geçmiş", Liste: gecmis, Bos: (string?)"Geçmiş randevunuz yok.")
+    };
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <h2 class="mb-0">Randevularım</h2>
+        <div class="text-secondary small">@yaklasan.Count yaklaşan, @vazgecilen.Count iptal/ret, @gecmis.Count geçmiş</div>
+    </div>
+    <a asp-action="Olustur" class="btn btn-primary"><i class="bi bi-calendar-plus me-1"></i>Randevu Al</a>
+</div>
+
+<h5 class="mb-3">Yaklaşan</h5>
+@if (!yaklasan.Any())
+{
+    <div class="card p-4 text-secondary mb-4">Yaklaşan randevunuz yok.</div>
+}
+<div class="row g-3 mb-5">
+    @foreach (var r in yaklasan)
+    {
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="fw-semibold fs-5">@r.BaslangicZamani.ToString("dd MMMM yyyy, dddd")</div>
+                            <div class="text-secondary">@r.BaslangicZamani.ToString("HH:mm") - @r.BitisZamani.ToString("HH:mm")</div>
+                        </div>
+                        <span class="@GorunumYardimcisi.DurumRenk(r.Durum)">@r.Durum.GorunenAd()</span>
+                    </div>
+                    <div class="small">
+                        <div>@GorunumYardimcisi.TurSimge(r.EvcilHayvan!.Tur) <strong>@r.EvcilHayvan.Ad</strong> · @r.Hizmet?.Ad</div>
+                        <div class="text-secondary"><i class="bi bi-building me-1"></i>@r.Hizmet?.Klinik?.Ad · @r.Hizmet?.Klinik?.Adres</div>
+                        <div class="text-secondary"><i class="bi bi-person-badge me-1"></i>@r.Veteriner?.Unvan @r.Veteriner?.Kullanici?.AdSoyad</div>
+                        <div class="text-secondary"><i class="bi bi-cash me-1"></i>₺@r.Ucret.ToString("N0") · @r.SureDakika dk</div>
+                        @if (r.SahipNotu is not null)
+                        {
+                            <div class="text-secondary fst-italic mt-1">"@r.SahipNotu"</div>
+                        }
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent text-end">
+                    <form asp-action="Iptal" asp-route-id="@r.Id" method="post" class="d-inline"
+                          onsubmit="return confirm('Bu randevu iptal edilsin mi?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-x-circle me-1"></i>İptal Et</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@foreach (var b in bolumler)
+{
+    if (!b.Liste.Any() && b.Bos is null) { continue; }     // boşsa bu bölümü hiç gösterme
+
+<h5 class="mb-3 mt-4">@b.Baslik</h5>
+@if (!b.Liste.Any())
+{
+    <div class="card p-4 text-secondary">@b.Bos</div>
+}
+else
+{
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr><th>Tarih</th><th>Hayvan</th><th>Hizmet / Hekim / Klinik</th><th>Durum</th><th>Sonuç</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in b.Liste)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@r.BaslangicZamani.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>@r.EvcilHayvan?.Ad</td>
+                            <td>
+                                <div>@r.Hizmet?.Ad</div>
+                                <div class="small text-secondary">@r.Veteriner?.Unvan @r.Veteriner?.Kullanici?.AdSoyad</div>
+                                <div class="small text-secondary"><i class="bi bi-building me-1"></i>@r.Hizmet?.Klinik?.Ad</div>
+                            </td>
+                            <td><span class="@GorunumYardimcisi.DurumRenk(r.Durum)">@r.Durum.GorunenAd()</span></td>
+                            <td class="small">
+                                @if (r.Durum == RandevuDurumu.Reddedildi && r.RedNedeni is not null)
+                                {
+                                    <span class="text-danger">Neden: @r.RedNedeni</span>
+                                }
+                                else if (r.MuayeneNotu is not null)
+                                {
+                                    <div><strong>Tanı:</strong> @r.MuayeneNotu.Tani</div>
+                                    @if (r.MuayeneNotu.Tedavi is not null)
+                                    {
+                                        <div class="text-secondary">Tedavi: @r.MuayeneNotu.Tedavi</div>
+                                    }
+                                }
+                                else if (r.Durum is RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi)
+                                {
+                                    <span class="text-secondary">Saati geçti, sonuç bekleniyor</span>
+                                }
+                                else
+                                {
+                                    <span class="text-secondary">—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+}

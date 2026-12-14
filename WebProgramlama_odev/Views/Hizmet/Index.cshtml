@@ -1,0 +1,130 @@
+﻿@model List<WebProgramlama_odev.Models.Entities.Hizmet>
+@{
+    ViewData["Title"] = "Hizmetlerimiz";
+    var uyeMi = User.IsInRole(SeedData.RolUye);   // "Randevu Al" düğmesi sadece üyelere
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <h2 class="mb-0">Hizmetlerimiz</h2>
+    @* Filtre değişince sayfa YENİLENMEZ: JavaScript fetch ile /api/hizmetler'e sorar *@
+    <form id="filtreForm">
+        <select name="klinikId" asp-items="ViewBag.Klinikler" class="form-select">
+            <option value="">Tüm klinikler</option>
+        </select>
+    </form>
+</div>
+
+<div id="bosMesaj" class="alert alert-info @(Model.Any() ? "d-none" : "")">Henüz tanımlı hizmet yok.</div>
+<div id="hataMesaj" class="alert alert-danger d-none"></div>
+
+<div id="hizmetKartlari" class="row g-4">
+    @foreach (var h in Model)
+    {
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 card-hover">
+                <div class="card-body">
+                    <h5 class="card-title">@h.Ad</h5>
+                    <h6 class="card-subtitle mb-2 text-muted small">@h.Klinik?.Ad</h6>
+                    <p class="card-text">@h.Aciklama</p>
+                </div>
+                <div class="card-footer bg-transparent d-flex justify-content-between">
+                    <a class="btn btn-sm btn-outline-primary m-2" asp-action="UygunSaatler" asp-route-id="@h.Id">Uygun saatleri gör</a>
+                    @if (uyeMi)
+                    {
+                        <a class="btn btn-sm btn-primary m-2" asp-controller="Randevu" asp-action="Olustur" asp-route-hizmetId="@h.Id">Randevu Al</a>
+                    }
+                    <span>⏱ @h.SureDakika dk</span>
+                    @* "C" = currency (para birimi) biçimi; tr-TR kültürü sayesinde ₺750,00 *@
+                    <strong class="fiyat">@h.Ucret.ToString("C")</strong>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="mt-4">
+    @if (uyeMi)
+    {
+        <a class="btn btn-success" asp-controller="Randevu" asp-action="Olustur">Randevu Al</a>
+    }
+    else if (!User.Identity!.IsAuthenticated)
+    {
+        <a class="btn btn-outline-success" asp-controller="Hesap" asp-action="Giris">Randevu almak için giriş yapın</a>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        // C#'taki uyeMi değerini JavaScript'e aktarıyoruz (true / false)
+        const uyeMi = @(uyeMi ? "true" : "false");
+
+        const form = document.getElementById("filtreForm");
+        const kartlar = document.getElementById("hizmetKartlari");
+        const bosMesaj = document.getElementById("bosMesaj");
+        const hataMesaj = document.getElementById("hataMesaj");
+
+        // Fiyatı sunucudaki gibi Türk lirası biçiminde yaz: 750 → ₺750,00
+        const paraBicimi = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
+
+        // Etiket oluşturan yardımcı. textContent: gelen veri HTML olarak çalışmaz (XSS koruması)
+        function olustur(etiket, sinif, yazi) {
+            const e = document.createElement(etiket);
+            if (sinif) e.className = sinif;
+            if (yazi) e.textContent = yazi;
+            return e;
+        }
+
+        // Bağlantı (düğme) oluşturan yardımcı
+        function baglanti(sinif, yazi, adres) {
+            const a = olustur("a", sinif, yazi);
+            a.href = adres;
+            return a;
+        }
+
+        // API'den gelen BİR hizmetten, sunucunun çizdiği kartın aynısını üret
+        function kartCiz(h) {
+            const govde = olustur("div", "card-body");
+            govde.append(
+                olustur("h5", "card-title", h.ad),
+                olustur("h6", "card-subtitle mb-2 text-muted small", h.klinik),
+                olustur("p", "card-text", h.aciklama)
+            );
+
+            const alt = olustur("div", "card-footer bg-transparent d-flex justify-content-between");
+            alt.append(baglanti("btn btn-sm btn-outline-primary m-2", "Uygun saatleri gör", "/Hizmet/UygunSaatler/" + h.id));
+            if (uyeMi)
+                alt.append(baglanti("btn btn-sm btn-primary m-2", "Randevu Al", "/Randevu/Olustur?hizmetId=" + h.id));
+            alt.append(
+                olustur("span", null, "⏱ " + h.sureDakika + " dk"),
+                olustur("strong", "fiyat", paraBicimi.format(h.ucret))
+            );
+
+            const kart = olustur("div", "card h-100 card-hover");
+            kart.append(govde, alt);
+            const kolon = olustur("div", "col-md-6 col-lg-4");
+            kolon.append(kart);
+            return kolon;
+        }
+
+        async function hizmetleriGetir() {
+            hataMesaj.classList.add("d-none");
+
+            const parametreler = new URLSearchParams();
+            new FormData(form).forEach((deger, ad) => { if (deger) parametreler.append(ad, deger); });
+
+            try {
+                const cevap = await fetch("/api/hizmetler?" + parametreler);           // 1) istek
+                if (!cevap.ok) throw new Error("Hizmetler alınamadı (" + cevap.status + ")");  // 2) durum kodu
+                const hizmetler = await cevap.json();                                    // 3) JSON → dizi
+
+                kartlar.replaceChildren(...hizmetler.map(kartCiz));                      // 4) çiz
+                bosMesaj.classList.toggle("d-none", hizmetler.length > 0);
+            } catch (hata) {
+                hataMesaj.textContent = hata.message;
+                hataMesaj.classList.remove("d-none");
+            }
+        }
+
+        form.querySelector("select").addEventListener("change", hizmetleriGetir);
+    </script>
+}

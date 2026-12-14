@@ -1,0 +1,57 @@
+﻿@{
+    ViewData["Title"] = "Yapay zekâ anahtarım";
+    var anahtarVar = (bool)(ViewBag.AnahtarVar ?? false);
+    var yeniAnahtar = ViewBag.YeniAnahtar as string;
+}
+
+<h2 class="mb-3"><i class="bi bi-robot me-2"></i>Yapay zekâ anahtarım</h2>
+
+<div class="card p-4 mb-4">
+    <p class="mb-2">
+        Bu anahtarla bir yapay zekâ asistanı (Claude Desktop, VS Code, MCP Inspector) sizin adınıza
+        aşı takviminize bakabilir, boş saatleri sorabilir ve randevu alabilir.
+    </p>
+    <p class="small text-muted mb-0">
+        Asistan yalnızca <strong>sizin</strong> hayvanlarınızı ve randevularınızı görür.
+        Anahtarı kimseyle paylaşmayın; şüphelenirseniz iptal edip yenisini üretin.
+    </p>
+</div>
+
+@if (yeniAnahtar is not null)
+{
+    <div class="alert alert-success">
+        <strong>Anahtarınız oluşturuldu.</strong> Bu anahtar <strong>yalnızca şimdi</strong> gösteriliyor, kopyalayıp saklayın:
+        <div class="input-group mt-2">
+            <input id="anahtarKutusu" class="form-control font-monospace" value="@yeniAnahtar" readonly />
+            <button class="btn btn-outline-success" type="button"
+                    onclick="navigator.clipboard.writeText(document.getElementById('anahtarKutusu').value); this.textContent='Kopyalandı';">
+                Kopyala
+            </button>
+        </div>
+        <div class="small mt-2">MCP adresi: <code>@($"{Context.Request.Scheme}://{Context.Request.Host}/mcp")</code></div>
+    </div>
+}
+
+<div class="d-flex gap-2 align-items-center">
+    <span>Durum:</span>
+    @if (anahtarVar)
+    {
+        <span class="rozet rozet-onayli">Etkin anahtar var</span>
+    }
+    else
+    {
+        <span class="rozet rozet-bekliyor">Anahtar yok</span>
+    }
+</div>
+
+<div class="d-flex gap-2 mt-3">
+    <form asp-action="Uret" method="post">
+        <button class="btn btn-primary">@(anahtarVar ? "Yeni anahtar üret (eskisi geçersiz olur)" : "Anahtar üret")</button>
+    </form>
+    @if (anahtarVar)
+    {
+        <form asp-action="Sil" method="post" onsubmit="return confirm('Anahtar iptal edilsin mi? Asistan artık erişemez.');">
+            <button class="btn btn-outline-danger">Anahtarı iptal et</button>
+        </form>
+    }
+</div>
