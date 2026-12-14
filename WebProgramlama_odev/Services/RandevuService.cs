@@ -212,6 +212,10 @@ public class RandevuService : IRandevuService
             istek.BaslangicZamani.Year, istek.BaslangicZamani.Month, istek.BaslangicZamani.Day,
             istek.BaslangicZamani.Hour, istek.BaslangicZamani.Minute, 0);
 
+        // Not sınırı burada da var: MCP ve asistan, formdaki [StringLength] kuralından geçmez
+        if (istek.SahipNotu?.Trim().Length > 500)
+            return ServisSonucu<Randevu>.Hata("Hekime not en fazla 500 karakter olabilir.");
+
         var kontrol = await UygunlukKontrolAsync(istek, kim);
         if (!kontrol.Basarili)
             return ServisSonucu<Randevu>.Hata(kontrol.Mesaj!, kontrol.HataTuru);
@@ -363,6 +367,8 @@ public class RandevuService : IRandevuService
         neden = (neden ?? "").Trim();
         if (neden.Length < 3)
             return ServisSonucu.Hata("Lütfen ret nedenini yazın (en az 3 karakter).");
+        if (neden.Length > 500)   // veritabanı sütunu 500 karakter
+            return ServisSonucu.Hata("Ret nedeni en fazla 500 karakter olabilir.");
 
         r.Durum = RandevuDurumu.Reddedildi;
         r.RedNedeni = neden;
@@ -397,6 +403,38 @@ public class RandevuService : IRandevuService
             : "Randevu iptal edildi. Saat tekrar boşa çıktı.");
     }
 
+    // Muayene yalnızca randevunun kendi süresi içinde yapılabilir: başlangıç ≤ şimdi ≤ bitiş.
+    // Sayfalardaki "Muayene et" düğmeleri de bu kuralı kullanır (kural tek yerde).
+    public static bool MuayeneZamaniMi(Randevu r, DateTime simdi) =>
+        r.Durum == RandevuDurumu.Onaylandi && r.BaslangicZamani <= simdi && simdi <= r.BitisZamani;
+
+    // Onaylanmadan saati gelen randevu artık yapılamaz: "Onay Bekliyor"da takılı kalmasın.
+    // Üye, Randevularım sayfasında durumunu "İptal Edildi" ve nedenini görür.
+    public const string OtomatikIptalNedeni = "Randevu saatine kadar onaylanmadığı için otomatik olarak iptal edildi.";
+    public const string MuayeneYapilmadiNedeni = "Randevu süresi içinde muayene yapılmadığı için otomatik olarak iptal edildi.";
+
+    public async Task<int> SuresiGecenleriIptalEtAsync()
+    {
+        var simdi = DateTime.Now;
+
+        // ExecuteUpdate: kayıtları belleğe almadan tek bir SQL UPDATE komutu çalıştırır
+        // 1) Saati geldiği hâlde onaylanmamış
+        var onaysiz = await _db.Randevular
+            .Where(r => r.Durum == RandevuDurumu.Bekliyor && r.BaslangicZamani <= simdi)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(r => r.Durum, RandevuDurumu.IptalEdildi)
+                .SetProperty(r => r.RedNedeni, OtomatikIptalNedeni));
+
+        // 2) Onaylanmış ama süresi bitene kadar muayene edilmemiş (artık muayene edilemez)
+        var muayenesiz = await _db.Randevular
+            .Where(r => r.Durum == RandevuDurumu.Onaylandi && r.BitisZamani < simdi)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(r => r.Durum, RandevuDurumu.IptalEdildi)
+                .SetProperty(r => r.RedNedeni, MuayeneYapilmadiNedeni));
+
+        return onaysiz + muayenesiz;
+    }
+
     public async Task<ServisSonucu> MuayeneNotuKaydetAsync(int randevuId, MuayeneNotu not, IslemYapan kim)
     {
         var r = await HekimIcinGetirAsync(randevuId, kim);
@@ -404,8 +442,12 @@ public class RandevuService : IRandevuService
 
         if (r.Durum is not (RandevuDurumu.Onaylandi or RandevuDurumu.Tamamlandi))
             return ServisSonucu.Hata("Muayene notu yalnızca onaylanmış randevulara girilebilir.");
-        if (r.BaslangicZamani > DateTime.Now)
+        var simdi = DateTime.Now;
+        if (r.BaslangicZamani > simdi)
             return ServisSonucu.Hata("Randevu saati gelmeden muayene notu girilemez.");
+        // Yeni muayene yalnızca randevu süresi içinde; tamamlanmış muayenenin notu sonradan düzeltilebilir
+        if (r.Durum == RandevuDurumu.Onaylandi && simdi > r.BitisZamani)
+            return ServisSonucu.Hata($"Randevu süresi ({r.BaslangicZamani:HH:mm}–{r.BitisZamani:HH:mm}) doldu, muayene notu girilemez.");
 
         not.Tani = (not.Tani ?? "").Trim();
         if (not.Tani.Length < 2)

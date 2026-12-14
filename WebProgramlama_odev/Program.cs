@@ -82,6 +82,7 @@ builder.Services.AddScoped<IVeterinerService, VeterinerService>();
 builder.Services.AddScoped<IRandevuService, RandevuService>();
 builder.Services.AddScoped<IFotografService, FotografService>();
 builder.Services.AddScoped<IMcpAnahtarService, McpAnahtarService>();
+builder.Services.AddScoped<IRaporService, RaporService>();
 
 // MCP kimlik doğrulaması: çerez yerine "Authorization: Bearer svk_..." anahtarı
 builder.Services.AddAuthentication()
@@ -100,6 +101,9 @@ builder.Services.AddMcpServer()
 
 // Site içi yapay zekâ asistanı: MCP araç sınıfını doğrudan kullanır + Gemini'yi HttpClient ile çağırır
 builder.Services.AddScoped<VeterinerAraclari>();
+
+// Arka plan görevi: dakikada bir, onaylanmadan saati geçen randevuları iptal eder
+builder.Services.AddHostedService<SuresiGecenRandevuIptali>();
 builder.Services.AddHttpClient<AsistanService>(c => c.Timeout = TimeSpan.FromSeconds(60));
 
 
@@ -115,7 +119,7 @@ builder.Services.AddControllersWithViews(o =>
     m.SetNonPropertyValueMustBeANumberAccessor(() => "Geçerli bir sayı girin.");
     m.SetUnknownValueIsInvalidAccessor(alan => $"{alan} alanı için girilen değer geçersiz.");
     m.SetNonPropertyUnknownValueIsInvalidAccessor(() => "Girilen değer geçersiz.");
-    m.SetValueMustNotBeNullAccessor(alan => $"{alan} alanı boş bırakılamaz.");
+    m.SetValueMustNotBeNullAccessor(_ => "Bu alan boş bırakılamaz.");   // parametre alan adı değil, girilen (boş) değer
     m.SetMissingBindRequiredValueAccessor(alan => $"{alan} alanı zorunludur.");
     m.SetMissingKeyOrValueAccessor(() => "Değer zorunludur.");
     m.SetMissingRequestBodyRequiredValueAccessor(() => "İstek gövdesi boş olamaz.");
@@ -147,11 +151,30 @@ if (app.Environment.IsDevelopment())
 }
 else
 {
-    app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
 
+// Hata sayfaları (her ortamda, sitenin kendi görünümüyle):
+// 1) Yakalanmayan hata (exception) → "Bir şeyler ters gitti" (500); ayrıntı kullanıcıya değil kayda yazılır
+app.UseExceptionHandler("/Hata/500");
+
+// 2) Boş gövdeli hata kodları (404 vb.) → /Hata/404 sayfası. Adres çubuğu değişmez (ReExecute).
+//    API ve MCP hariç: onları kullanan programlar HTML değil, durum kodu ve JSON bekler.
+app.UseWhen(
+    ctx => !ctx.Request.Path.StartsWithSegments("/api") && !ctx.Request.Path.StartsWithSegments("/mcp"),
+    dal => dal.UseStatusCodePagesWithReExecute("/Hata/{0}"));
+
 app.UseHttpsRedirection();
+
+// Güvenlik başlıkları: tarayıcıya ek korumaları açmasını söyler
+app.Use(async (context, next) =>
+{
+    var basliklar = context.Response.Headers;
+    basliklar["X-Content-Type-Options"] = "nosniff";                    // dosya türünü tahmin etme (ör. .jpg diye yüklenen HTML çalışmasın)
+    basliklar["X-Frame-Options"] = "DENY";                              // site başka bir sitenin içine gömülemesin (clickjacking)
+    basliklar["Referrer-Policy"] = "strict-origin-when-cross-origin";   // dış sitelere tam adres (sorgu parametreleri) gönderilmesin
+    await next();
+});
 
 // Doğru sıra: Routing → Authentication (kimsin?) → Authorization (iznin var mı?)
 app.UseRouting();

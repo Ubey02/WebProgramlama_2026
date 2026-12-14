@@ -1,0 +1,15 @@
+@* Ortak hata sayfası: başlık, açıklama ve simge HataController'dan gelir *@
+<div class="text-center py-5">
+    <div class="display-1 fw-bold text-secondary">@ViewBag.Kod</div>
+    <h2 class="mt-2"><i class="bi @ViewBag.Simge me-2"></i>@ViewData["Title"]</h2>
+    <p class="text-secondary mb-4">@ViewBag.Aciklama</p>
+
+    <div class="d-flex justify-content-center gap-2 flex-wrap">
+        <a asp-area="" asp-controller="Home" asp-action="Index" class="btn btn-primary">
+            <i class="bi bi-house me-1"></i>Ana sayfaya dön
+        </a>
+        <button type="button" class="btn btn-outline-secondary" onclick="history.back()">
+            <i class="bi bi-arrow-left me-1"></i>Geri git
+        </button>
+    </div>
+</div>

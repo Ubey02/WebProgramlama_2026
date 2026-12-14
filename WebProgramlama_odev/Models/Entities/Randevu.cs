@@ -25,7 +25,7 @@ public class Randevu
 
     public RandevuDurumu Durum { get; set; } = RandevuDurumu.Bekliyor;
     public string? SahipNotu { get; set; }
-    public string? RedNedeni { get; set; }
+    public string? RedNedeni { get; set; }       // ret ya da otomatik iptal nedeni
     public DateTime OlusturmaTarihi { get; set; } = DateTime.Now;
 
     // Bire-bir: tamamlanan randevunun muayene notu.

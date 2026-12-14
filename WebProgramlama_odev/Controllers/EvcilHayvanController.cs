@@ -18,9 +18,12 @@ public class EvcilHayvanController : Controller
     private readonly IEvcilHayvanService _hayvanService;
     private readonly IAsiService _asiService;
     private readonly IFotografService _fotografService;
+    private readonly IRandevuService _randevuService;
 
-    public EvcilHayvanController(IEvcilHayvanService hayvanService, IAsiService asiService, IFotografService fotografService)
+    public EvcilHayvanController(IEvcilHayvanService hayvanService, IAsiService asiService,
+                                 IFotografService fotografService, IRandevuService randevuService)
     {
+        _randevuService = randevuService;
         _hayvanService = hayvanService;
         _asiService = asiService;
         _fotografService = fotografService;
@@ -45,6 +48,15 @@ public class EvcilHayvanController : Controller
         var sonuc = await _asiService.TakvimAsync(id, Ben);
         if (!sonuc.Basarili)
             return NotFound();      // başkasının hayvanı da buraya düşer → 404
+
+        // Muayene geçmişi: tamamlanan randevular ve notları, en yeni üstte (salt okunur).
+        // Erişim kontrolü serviste de tekrar yapılır (yetkisizse null).
+        var gecmis = await _randevuService.HayvanGecmisiAsync(id, Ben) ?? [];
+        ViewBag.Muayeneler = gecmis
+            .Where(r => r.Durum == WebProgramlama_odev.Models.Enums.RandevuDurumu.Tamamlandi && r.MuayeneNotu is not null)
+            .OrderByDescending(r => r.BaslangicZamani)
+            .ToList();
+
         return View(sonuc.Veri);
     }
 

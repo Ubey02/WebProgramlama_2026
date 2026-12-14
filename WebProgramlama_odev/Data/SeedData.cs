@@ -26,6 +26,14 @@ public static class SeedData
         var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
         var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
 
+        // Veritabanı yoksa oluşturur, eksik migration varsa uygular (ilk kurulumda Update-Database gerekmez)
+        await db.Database.MigrateAsync();
+
+        // Muayene test randevusu varsayılan olarak kapalı; appsettings.json'da
+        // "OrnekVeri:MuayeneTestRandevusu": true yapılırsa her açılışta eklenir (sunum/deneme için).
+        var testRandevusu = services.GetRequiredService<IConfiguration>()
+            .GetValue<bool>("OrnekVeri:MuayeneTestRandevusu");
+
         // 1) Roller
         foreach (var rol in new[] { RolAdmin, RolVeteriner, RolUye })
         {
@@ -64,10 +72,12 @@ public static class SeedData
         var uyeZeynep = await KullaniciOlusturAsync(userManager, "zeynep@test.com", "uye123", "Zeynep Demir", RolUye);
         var uyeCan = await KullaniciOlusturAsync(userManager, "can@test.com", "uye123", "Can Öztürk", RolUye);
 
-        // Örnek veriler daha önce eklendiyse tekrar ekleme.
-        if (await db.Veterinerler.AnyAsync())
+        // Örnek veriler daha önce eklendiyse tekrar ekleme. Serdivan hekimlerine bakıyoruz:
+        // Adapazarı hekimi yukarıda zaten eklendiği için "hiç hekim var mı?" sorusu boş veritabanında da "evet" derdi.
+        if (await db.Veterinerler.AnyAsync(v => v.KlinikId == 1))
         {
-            await MuayeneTestRandevusuAsync(db, vetAyse.Id, uyeZeynep.Id);
+            if (testRandevusu)
+                await MuayeneTestRandevusuAsync(db, vetElif.Id, uyeZeynep.Id);
             return;
         }
 
@@ -181,8 +191,9 @@ public static class SeedData
         db.AddRange(ayse, mehmet, pamuk, karabas, boncuk, tamamlanan, bekleyen);
         await db.SaveChangesAsync();
 
-        // İlk kurulumda hayvanlar yukarıda yeni eklendi; muayene test randevusunu da ekle
-        await MuayeneTestRandevusuAsync(db, vetAyse.Id, uyeZeynep.Id);
+        // İlk kurulumda hayvanlar yukarıda yeni eklendi; istenmişse muayene test randevusunu da ekle
+        if (testRandevusu)
+            await MuayeneTestRandevusuAsync(db, vetElif.Id, uyeZeynep.Id);
     }
 
     // Kullanıcı yoksa oluşturur, role ekler. Varsa olanı döndürür.
@@ -229,41 +240,47 @@ public static class SeedData
         return tarih;
     }
 
-    // Muayene ekranını denemek için: saati geçmiş ama henüz muayene edilmemiş, onaylı bir randevu.
-    // Sahip notundaki işaret sayesinde yalnızca bir kez eklenir.
-    private static async Task MuayeneTestRandevusuAsync(ApplicationDbContext db, string ayseKullaniciId, string zeynepId)
+    // Muayene ekranını denemek için (Elif · Pamuk): şu an süresi devam eden, onaylı bir randevu.
+    // Muayene yalnızca randevu süresi içinde yapılabildiği için randevu, uygulamanın açıldığı dakikada başlar.
+    // Uygulama her açıldığında bakılır: süresi devam eden test randevusu yoksa yenisi eklenir.
+    // (Süresi dolan test randevusunu arka plan görevi "muayene yapılmadı" diye iptal eder.)
+    private static async Task MuayeneTestRandevusuAsync(ApplicationDbContext db, string elifKullaniciId, string zeynepId)
     {
         const string muayeneTestNotu = "Örnek veri: muayene ekranı testi";
-        if (await db.Randevular.AnyAsync(r => r.SahipNotu == muayeneTestNotu))
+        var simdi = DateTime.Now;
+        if (await db.Randevular.AnyAsync(r => r.SahipNotu == muayeneTestNotu
+                                              && r.Durum == RandevuDurumu.Onaylandi && r.BitisZamani > simdi))
             return;
 
-        var ayseKaydi = await db.Veterinerler.FirstOrDefaultAsync(v => v.KullaniciId == ayseKullaniciId);
+        var elifKaydi = await db.Veterinerler.FirstOrDefaultAsync(v => v.KullaniciId == elifKullaniciId);
         var pamukKaydi = await db.EvcilHayvanlar.FirstOrDefaultAsync(h => h.SahipId == zeynepId && h.Ad == "Pamuk");
-        if (ayseKaydi is null || pamukKaydi is null)
+        var hizmet = await db.Hizmetler.FirstOrDefaultAsync(h => h.Id == 7);   // Genel Muayene (Adapazarı, 30 dk)
+        if (elifKaydi is null || pamukKaydi is null || hizmet is null)
             return;
 
-        var bas = OncekiIsGunu(DateTime.Today.AddDays(-1)).AddHours(11);   // en yakın geçmiş iş günü 11:00
+        var bas = simdi.Date.AddHours(simdi.Hour).AddMinutes(simdi.Minute);   // saniyesiz: 19:52
+        var bit = bas.AddMinutes(hizmet.SureDakika);
+
+        // Elif'in ya da Pamuk'un bu aralıkta aktif randevusu varsa ekleme (çakışma olmasın)
+        var dolu = await db.Randevular.AnyAsync(r =>
+            (r.VeterinerId == elifKaydi.Id || r.EvcilHayvanId == pamukKaydi.Id) &&
+            (r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi) &&
+            r.BaslangicZamani < bit && bas < r.BitisZamani);
+        if (dolu) return;
+
         db.Randevular.Add(new Randevu
         {
             EvcilHayvanId = pamukKaydi.Id,
-            VeterinerId = ayseKaydi.Id,
-            HizmetId = 6,                      // Kontrol Muayenesi (Serdivan)
+            VeterinerId = elifKaydi.Id,
+            HizmetId = hizmet.Id,
             BaslangicZamani = bas,
-            SureDakika = 20,
-            BitisZamani = bas.AddMinutes(20),
-            Ucret = 400m,
+            SureDakika = hizmet.SureDakika,
+            BitisZamani = bit,
+            Ucret = hizmet.Ucret,
             Durum = RandevuDurumu.Onaylandi,
             SahipNotu = muayeneTestNotu,
-            OlusturmaTarihi = bas.AddDays(-3)
+            OlusturmaTarihi = simdi.AddDays(-1)
         });
         await db.SaveChangesAsync();
-    }
-
-    // Hafta sonuna denk gelirse cumaya geri kaydırır.
-    private static DateTime OncekiIsGunu(DateTime tarih)
-    {
-        while (tarih.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
-            tarih = tarih.AddDays(-1);
-        return tarih;
     }
 }

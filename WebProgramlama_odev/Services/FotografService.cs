@@ -25,6 +25,11 @@ public class FotografService : IFotografService
         if (!IzinliUzantilar.Contains(uzanti) || !dosya.ContentType.StartsWith("image/"))
             return ServisSonucu<string>.Hata("Yalnızca JPG, PNG veya WEBP fotoğraf yüklenebilir.");
 
+        // Uzantı ve ContentType'ı tarayıcı gönderir, değiştirilebilir. Dosyanın ilk baytlarına
+        // (imzasına) bakarak gerçekten resim olduğunu doğruluyoruz.
+        if (!await ResimMiAsync(dosya))
+            return ServisSonucu<string>.Hata("Yalnızca JPG, PNG veya WEBP fotoğraf yüklenebilir.");
+
         var hedefKlasor = Path.Combine(_ortam.WebRootPath, "uploads", klasor);
         Directory.CreateDirectory(hedefKlasor);   // klasör yoksa oluşturur, varsa bir şey yapmaz
 
@@ -47,10 +52,30 @@ public class FotografService : IFotografService
         if (string.IsNullOrWhiteSpace(webYolu) || !webYolu.StartsWith("/uploads/"))
             return;
 
-        var tamYol = Path.Combine(_ortam.WebRootPath,
-            webYolu.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+        var uploads = Path.GetFullPath(Path.Combine(_ortam.WebRootPath, "uploads")) + Path.DirectorySeparatorChar;
+        var tamYol = Path.GetFullPath(Path.Combine(_ortam.WebRootPath,
+            webYolu.TrimStart('/').Replace('/', Path.DirectorySeparatorChar)));
+
+        // "/uploads/../appsettings.json" gibi yollar uploads klasörünün dışına çıkamasın
+        if (!tamYol.StartsWith(uploads, StringComparison.OrdinalIgnoreCase))
+            return;
 
         if (File.Exists(tamYol))
             File.Delete(tamYol);
+    }
+
+    // JPG: FF D8 FF · PNG: 89 50 4E 47 · WEBP: "RIFF" .... "WEBP"
+    private static async Task<bool> ResimMiAsync(IFormFile dosya)
+    {
+        var b = new byte[12];
+        await using var akis = dosya.OpenReadStream();
+        var okunan = await akis.ReadAtLeastAsync(b, b.Length, throwOnEndOfStream: false);
+        if (okunan < 12) return false;
+
+        bool jpg = b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF;
+        bool png = b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47;
+        bool webp = b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
+                    && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P';
+        return jpg || png || webp;
     }
 }

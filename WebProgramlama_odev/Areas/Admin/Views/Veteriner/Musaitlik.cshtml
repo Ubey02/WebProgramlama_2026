@@ -59,6 +59,7 @@
 </div>
 
 @section Scripts {
+    <partial name="_ValidationScriptsPartial" />   @* istemci tarafı doğrulama (saat biçimi) *@
     <script>
         document.querySelectorAll(".gun-satiri").forEach(satir => {
             const kutu = satir.querySelector(".gun-acik");

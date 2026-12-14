@@ -32,7 +32,7 @@ public class RandevuFormVM : IValidatableObject
     public int? VeterinerId { get; set; }
 
     [Required(ErrorMessage = "Lütfen listeden bir saat seçin.")]
-    [RegularExpression(@"^\d{2}:\d{2}$", ErrorMessage = "Geçersiz saat.")]
+    [RegularExpression(@"^([01]\d|2[0-3]):[0-5]\d$", ErrorMessage = "Geçersiz saat.")]   // 00:00–23:59; "25:99" gibi değerler reddedilir
     public string? Saat { get; set; }
 
     [StringLength(500, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]

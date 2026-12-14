@@ -116,7 +116,7 @@
                             </div>
                             <span class="d-flex align-items-center gap-2">
                                 <span class="@GorunumYardimcisi.DurumRenk(r.Durum)">@r.Durum.GorunenAd()</span>
-                                @if (r.Durum == RandevuDurumu.Onaylandi && r.BaslangicZamani <= simdi)
+                                @if (RandevuService.MuayeneZamaniMi(r, simdi))
                                 {
                                     <a asp-controller="Randevu" asp-action="Muayene" asp-route-id="@r.Id" class="btn btn-sm btn-primary">Muayene et</a>
                                 }

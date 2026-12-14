@@ -43,8 +43,9 @@ public class HesapController : Controller
             return View(vm);
 
         // UserName = Email olarak kaydettiğimiz için e-postayla giriş yapılıyor
+        // lockoutOnFailure: üst üste 5 yanlış şifrede hesap 5 dakika kilitlenir (şifre deneme saldırısına karşı)
         var sonuc = await _signInManager.PasswordSignInAsync(
-            vm.Email, vm.Sifre, vm.BeniHatirla, lockoutOnFailure: false);
+            vm.Email, vm.Sifre, vm.BeniHatirla, lockoutOnFailure: true);
 
         if (sonuc.Succeeded)
         {
@@ -53,6 +54,12 @@ public class HesapController : Controller
                 return Redirect(vm.ReturnUrl);
 
             return RedirectToAction("Index", "Home");
+        }
+
+        if (sonuc.IsLockedOut)
+        {
+            ModelState.AddModelError(string.Empty, "Çok fazla hatalı deneme yapıldı. Lütfen birkaç dakika sonra tekrar deneyin.");
+            return View(vm);
         }
 
         // Hangisinin yanlış olduğunu söylemiyoruz (güvenlik: e-posta var mı yok mu belli olmasın)

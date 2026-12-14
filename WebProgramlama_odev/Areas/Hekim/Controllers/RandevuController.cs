@@ -94,6 +94,11 @@ public class RandevuController : Controller
             TempData["Hata"] = $"Randevu saati ({r.BaslangicZamani:dd.MM.yyyy HH:mm}) henüz gelmedi.";
             return RedirectToAction(nameof(Index));
         }
+        if (r.Durum == RandevuDurumu.Onaylandi && !RandevuService.MuayeneZamaniMi(r, DateTime.Now))
+        {
+            TempData["Hata"] = $"Randevu süresi ({r.BaslangicZamani:dd.MM.yyyy HH:mm}–{r.BitisZamani:HH:mm}) doldu, muayene edilemez.";
+            return RedirectToAction(nameof(Index));
+        }
 
         // Not daha önce girildiyse düzenleme; girilmediyse sahibin notu şikâyet olarak önerilir
         var vm = r.MuayeneNotu is null

@@ -127,3 +127,13 @@ public class AsistanIstegiDto
 
 /// <summary>çıkış: asistanın cevabı.</summary>
 public record AsistanCevabiDto(string Cevap);
+
+
+/// <summary>ÇIKIŞ DTO'su: hizmet raporundaki bir satır.</summary>
+public record HizmetRaporuDto(
+    int HizmetId,
+    string Hizmet,
+    string Klinik,
+    int RandevuSayisi,       // reddedilen ve iptal edilenler hariç
+    int TamamlananSayisi,    // muayenesi yapılmış olanlar
+    decimal Ciro);           // yalnızca tamamlananların ücret toplamı

@@ -79,7 +79,7 @@ else
                             </td>
                             <td>
                                 <span class="@GorunumYardimcisi.DurumRenk(r.Durum)">@r.Durum.GorunenAd()</span>
-                                @if (r.Durum == RandevuDurumu.Reddedildi && r.RedNedeni is not null)
+                                @if (r.Durum is (RandevuDurumu.Reddedildi or RandevuDurumu.IptalEdildi) && r.RedNedeni is not null)
                                 {
                                     <div class="small text-danger mt-1">@r.RedNedeni</div>
                                 }
@@ -113,7 +113,7 @@ else
                                         <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-slash-circle"></i> İptal et</button>
                                     </form>
                                 }
-                                @if (r.Durum == RandevuDurumu.Onaylandi && !gelecekte)
+                                @if (RandevuService.MuayeneZamaniMi(r, simdi))
                                 {
                                     <a asp-action="Muayene" asp-route-id="@r.Id" class="btn btn-sm btn-primary">
                                         <i class="bi bi-clipboard2-pulse"></i> Muayene et

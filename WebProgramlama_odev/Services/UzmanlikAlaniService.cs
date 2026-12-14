@@ -23,8 +23,8 @@ public class UzmanlikAlaniService : IUzmanlikAlaniService
     public async Task<ServisSonucu<UzmanlikAlani>> EkleAsync(string ad)
     {
         ad = (ad ?? "").Trim();
-        if (ad.Length < 2)
-            return ServisSonucu<UzmanlikAlani>.Hata("Uzmanlık adı en az 2 karakter olmalıdır.");
+        if (ad.Length is < 2 or > 100)   // veritabanı sütunu 100 karakter
+            return ServisSonucu<UzmanlikAlani>.Hata("Uzmanlık adı 2 ile 100 karakter arasında olmalıdır.");
 
         if (await _db.UzmanlikAlanlari.AnyAsync(u => u.Ad == ad))
             return ServisSonucu<UzmanlikAlani>.Hata($"'{ad}' zaten kayıtlı.", HataTuru.Cakisma);
@@ -43,8 +43,8 @@ public class UzmanlikAlaniService : IUzmanlikAlaniService
             return ServisSonucu.Bulunamadi("Uzmanlık alanı bulunamadı.");
 
         ad = (ad ?? "").Trim();
-        if (ad.Length < 2)
-            return ServisSonucu.Hata("Uzmanlık adı en az 2 karakter olmalıdır.");
+        if (ad.Length is < 2 or > 100)
+            return ServisSonucu.Hata("Uzmanlık adı 2 ile 100 karakter arasında olmalıdır.");
 
         // Kendisi hariç aynı adda başka kayıt var mı?
         if (await _db.UzmanlikAlanlari.AnyAsync(u => u.Ad == ad && u.Id != id))

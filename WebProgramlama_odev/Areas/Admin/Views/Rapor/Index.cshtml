@@ -1,0 +1,145 @@
+﻿@{
+    ViewData["Title"] = "Raporlar";
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <h2 class="mb-0">Raporlar</h2>
+        <div class="text-secondary small">Hizmet türüne göre randevu sayısı ve ciro</div>
+    </div>
+</div>
+
+@* Filtreler: değişince sayfa YENİLENMEZ, JavaScript API'ye sorar *@
+<form id="raporForm" class="card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small mb-1" for="klinikId">Klinik</label>
+            <select id="klinikId" name="klinikId" class="form-select" asp-items="ViewBag.Klinikler">
+                <option value="">Tüm klinikler</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1" for="baslangic">Başlangıç</label>
+            <input id="baslangic" name="baslangic" type="date" class="form-control" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1" for="bitis">Bitiş</label>
+            <input id="bitis" name="bitis" type="date" class="form-control" />
+        </div>
+        <div class="col-md-2">
+            <button type="reset" class="btn btn-outline-secondary w-100">Temizle</button>
+        </div>
+    </div>
+</form>
+
+@* Özet kutuları: JavaScript doldurur *@
+<div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="card p-3"><div class="text-secondary small">Toplam randevu</div><div id="ozetRandevu" class="fs-4 fw-semibold">–</div></div></div>
+    <div class="col-md-4"><div class="card p-3"><div class="text-secondary small">Tamamlanan</div><div id="ozetTamamlanan" class="fs-4 fw-semibold">–</div></div></div>
+    <div class="col-md-4"><div class="card p-3"><div class="text-secondary small">Toplam ciro</div><div id="ozetCiro" class="fs-4 fw-semibold">–</div></div></div>
+</div>
+
+<div id="hataMesaj" class="alert alert-danger d-none"></div>
+<div id="bosMesaj" class="card p-4 text-secondary d-none">Bu filtrelere uyan randevu yok.</div>
+
+<div id="raporKutu" class="card">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Hizmet</th>
+                    <th>Klinik</th>
+                    <th class="text-end">Randevu</th>
+                    <th class="text-end">Tamamlanan</th>
+                    <th class="text-end">Ciro</th>
+                </tr>
+            </thead>
+            <tbody id="raporSatirlari"></tbody>
+        </table>
+    </div>
+</div>
+
+<p class="small text-secondary mt-2 mb-0">
+    Reddedilen ve iptal edilen randevular sayılmaz. Ciro yalnızca tamamlanan randevuların ücretidir.
+</p>
+
+@section Scripts {
+    <script>
+        const form = document.getElementById("raporForm");
+        const satirlar = document.getElementById("raporSatirlari");
+        const raporKutu = document.getElementById("raporKutu");
+        const bosMesaj = document.getElementById("bosMesaj");
+        const hataMesaj = document.getElementById("hataMesaj");
+
+        // Para biçimi: 750 → ₺750,00
+        const tl = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
+
+        // Hücre oluşturan yardımcı. textContent: gelen veri HTML olarak çalışmaz (XSS koruması)
+        function hucre(metin, sinif) {
+            const td = document.createElement("td");
+            td.textContent = metin;
+            if (sinif) td.className = sinif;
+            return td;
+        }
+
+        async function raporuGetir() {
+            // Boş alanları atla: "klinikId=2&baslangic=2026-12-01"
+            const params = new URLSearchParams();
+            for (const [ad, deger] of new FormData(form)) {
+                if (deger) params.append(ad, deger);
+            }
+
+            hataMesaj.classList.add("d-none");
+
+            try {
+                // 1) İSTEK: arka planda API'ye git
+                const cevap = await fetch("/api/raporlar/hizmetler?" + params);
+
+                // 2) 400 gibi hatalarda API'nin mesajını göster
+                if (!cevap.ok) {
+                    const hata = await cevap.json().catch(() => null);
+                    throw new Error(hata?.hata ?? "Rapor alınamadı.");
+                }
+
+                // 3) JSON → JavaScript dizisi
+                const rapor = await cevap.json();
+
+                // 4) Tabloyu yeniden çiz
+                satirlar.replaceChildren(...rapor.map(r => {
+                    const tr = document.createElement("tr");
+                    tr.append(
+                        hucre(r.hizmet, "fw-semibold"),
+                        hucre(r.klinik, "text-secondary"),
+                        hucre(r.randevuSayisi, "text-end"),
+                        hucre(r.tamamlananSayisi, "text-end"),
+                        hucre(tl.format(r.ciro), "text-end fw-semibold"));
+                    return tr;
+                }));
+
+                // 5) Özet kutuları: dizideki değerleri topla
+                const topla = alan => rapor.reduce((t, r) => t + r[alan], 0);
+                document.getElementById("ozetRandevu").textContent = topla("randevuSayisi");
+                document.getElementById("ozetTamamlanan").textContent = topla("tamamlananSayisi");
+                document.getElementById("ozetCiro").textContent = tl.format(topla("ciro"));
+
+                raporKutu.classList.toggle("d-none", rapor.length === 0);
+                bosMesaj.classList.toggle("d-none", rapor.length !== 0);
+            } catch (e) {
+                bosMesaj.classList.add("d-none");      // hata varken "randevu yok" kutusu görünmesin
+                raporKutu.classList.add("d-none");     // eski tablo da gizlensin
+                hataMesaj.textContent = e.message;
+                hataMesaj.classList.remove("d-none");
+            }
+        }
+
+        // Herhangi bir filtre değişince raporu yenile
+        form.addEventListener("change", raporuGetir);
+        // "Temizle": form sıfırlandıktan SONRA raporu yenile
+        form.addEventListener("reset", () => setTimeout(raporuGetir));
+        // Enter'a basılınca sayfa yenilenmesin
+        form.addEventListener("submit", e => e.preventDefault());
+
+        // Sayfa açılınca ilk raporu getir
+        raporuGetir();
+    </script>
+}

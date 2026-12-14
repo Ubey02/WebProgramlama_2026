@@ -1,4 +1,4 @@
-@model List<Randevu>
+﻿@model List<Randevu>
 @{
     var ben = User.KullaniciId();
     var simdi = DateTime.Now;
@@ -25,7 +25,7 @@
                 <div class="d-flex align-items-start gap-2">
                     <span class="@GorunumYardimcisi.DurumRenk(r.Durum)">@r.Durum.GorunenAd()</span>
                     @* Yalnızca kendi randevusu: onaylı ve saati gelmişse muayene, tamamlanmışsa not düzenleme *@
-                    @if (benim && r.Durum == RandevuDurumu.Onaylandi && r.BaslangicZamani <= simdi)
+                    @if (benim && RandevuService.MuayeneZamaniMi(r, simdi))
                     {
                         <a asp-area="Hekim" asp-controller="Randevu" asp-action="Muayene" asp-route-id="@r.Id" class="btn btn-sm btn-primary">
                             <i class="bi bi-clipboard2-pulse"></i> Muayene et
@@ -54,9 +54,9 @@
             {
                 <div class="small fst-italic text-secondary mt-2">Sahibin notu: "@r.SahipNotu"</div>
             }
-            @if (r.Durum == RandevuDurumu.Reddedildi && r.RedNedeni is not null)
+            @if (r.Durum is (RandevuDurumu.Reddedildi or RandevuDurumu.IptalEdildi) && r.RedNedeni is not null)
             {
-                <div class="small text-danger mt-2">Ret nedeni: @r.RedNedeni</div>
+                <div class="small text-danger mt-2">Neden: @r.RedNedeni</div>
             }
         </div>
     </div>

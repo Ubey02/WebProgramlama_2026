@@ -81,7 +81,7 @@ else
                             </td>
                             <td>
                                 <span class="@GorunumYardimcisi.DurumRenk(r.Durum)">@r.Durum.GorunenAd()</span>
-                                @if (r.Durum == RandevuDurumu.Reddedildi && r.RedNedeni is not null)
+                                @if (r.Durum is (RandevuDurumu.Reddedildi or RandevuDurumu.IptalEdildi) && r.RedNedeni is not null)
                                 {
                                     <div class="small text-danger mt-1">@r.RedNedeni</div>
                                 }
@@ -103,7 +103,7 @@ else
                                         <i class="bi bi-x-lg"></i>
                                     </button>
                                 }
-                                @if (r.Durum is RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi && gelecekte)
+                                @if (r.Durum is (RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi) && gelecekte)
                                 {
                                     <form method="post" asp-action="Iptal" asp-route-id="@r.Id" class="d-inline"
                                           onsubmit="return confirm('Randevu iptal edilsin mi?');">

@@ -1,4 +1,4 @@
-@model List<Randevu>
+﻿@model List<Randevu>
 @{
     ViewData["Title"] = "Takvimim";
     var pazartesi = (DateTime)ViewBag.Pazartesi;
@@ -58,7 +58,7 @@
                     @foreach (var r in gununRandevulari)
                     {
                         // Tıklanınca: muayene zamanı geldiyse muayene, değilse hasta kartı
-                        var muayene = r.Durum == RandevuDurumu.Onaylandi && r.BaslangicZamani <= simdi
+                        var muayene = RandevuService.MuayeneZamaniMi(r, simdi)
                                       || r.Durum == RandevuDurumu.Tamamlandi;
                         <a class="d-block border rounded p-2 mb-2 text-decoration-none text-body takvim-kutu"
                            href="@(muayene ? Url.Action("Muayene", "Randevu", new { id = r.Id }) : Url.Action("Detay", "Hasta", new { id = r.EvcilHayvanId }))">

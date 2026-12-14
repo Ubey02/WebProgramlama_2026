@@ -46,5 +46,8 @@ public interface IRandevuService
     Task<ServisSonucu> OnaylaAsync(int id, IslemYapan kim);
     Task<ServisSonucu> ReddetAsync(int id, string neden, IslemYapan kim);
     Task<ServisSonucu> IptalEtAsync(int id, IslemYapan kim);
+    // Onaylanmadan saati gelen ve süresi içinde muayene edilmeyen randevuları otomatik iptal eder; kaç tane olduğunu döner
+    Task<int> SuresiGecenleriIptalEtAsync();
+
     Task<ServisSonucu> MuayeneNotuKaydetAsync(int randevuId, MuayeneNotu not, IslemYapan kim);
 }
