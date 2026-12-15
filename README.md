@@ -420,3 +420,4 @@ WebProgramlama_odev/
 ├── Views/              # Razor sayfaları
 └── wwwroot/            # CSS, JS, kütüphaneler, yüklenen fotoğraflar
 ```
+
